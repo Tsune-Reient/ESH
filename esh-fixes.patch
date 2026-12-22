@@ -1,0 +1,220 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+new file mode 100644
+index 0000000..679eb11
+--- /dev/null
++++ b/.github/workflows/release.yml
+@@ -0,0 +1,70 @@
++# Publishes a GitHub release whenever the script, the settings file or the installers change on main.
++# The tag is v<VERSION>.<n>: VERSION is the file of that name, n counts up by itself.
++name: Release
++
++on:
++  push:
++    branches: [main]
++    paths:
++      - "scripts/**"
++      - "script-opts/**"
++      - "installer/**"
++      - "VERSION"
++      - ".github/workflows/release.yml"
++  workflow_dispatch: # (the "Run workflow" button on the Actions page)
++
++permissions:
++  contents: write
++
++concurrency:
++  group: release
++
++jobs:
++  release:
++    if: github.ref == 'refs/heads/main'
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v6
++        with:
++          fetch-depth: 0 # (the tags, and the history for the release notes)
++
++      - name: Tests
++        run: |
++          python3 -m unittest discover -v -s tests/installer
++          python3 -m unittest discover -v -s tests/subtitle_browser
++
++      - name: Pack
++        run: |
++          git archive --format=zip -o "$RUNNER_TEMP/scripts.zip" HEAD scripts
++          git archive --format=zip -o "$RUNNER_TEMP/script-opts.zip" HEAD script-opts
++
++      - name: Publish
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          base="$(tr -d '[:space:]' < VERSION)"
++          previous="$(git tag --list "v*" --sort=-version:refname | head -n 1)"
++          last="$(git tag --list "v$base.*" --sort=-version:refname | head -n 1)"
++          if [ -n "$last" ]; then tag="v$base.$(( ${last##*.} + 1 ))"; else tag="v$base.0"; fi
++
++          notes="$RUNNER_TEMP/notes.md"
++          {
++            echo "**Install or update:** download the installer for your system and run it."
++            echo "Windows: \`install-windows.bat\` and \`install-windows.ps1\` in one folder. Linux / macOS: \`bash install-linux-macos.sh\`."
++            echo
++            echo "**By hand:** unpack \`scripts.zip\` and \`script-opts.zip\` into your mpv config folder"
++            echo "(\`script-opts.zip\` replaces your \`esh.conf\`, so keep a copy of yours)."
++            if [ -n "$previous" ]; then
++              echo
++              echo "## Changes since $previous"
++              git log --no-merges --pretty='- %s' "$previous..HEAD"
++            fi
++          } > "$notes"
++
++          gh release create "$tag" \
++            "$RUNNER_TEMP/scripts.zip" \
++            "$RUNNER_TEMP/script-opts.zip" \
++            installer/install-windows.bat \
++            installer/install-windows.ps1 \
++            installer/install-linux-macos.sh \
++            --target "$GITHUB_SHA" --title "ESH $tag" --notes-file "$notes" --latest
+diff --git a/VERSION b/VERSION
+new file mode 100644
+index 0000000..d3827e7
+--- /dev/null
++++ b/VERSION
+@@ -0,0 +1 @@
++1.0
+diff --git a/scripts/esh/subtitle_browser/sbrowser/ui.html b/scripts/esh/subtitle_browser/sbrowser/ui.html
+index e7a48ee..d79e2ed 100644
+--- a/scripts/esh/subtitle_browser/sbrowser/ui.html
++++ b/scripts/esh/subtitle_browser/sbrowser/ui.html
+@@ -354,24 +354,30 @@ function hl(text) {
+   return out + esc(text.slice(i));
+ }
+ let renderQueued = false;
++// Row elements are kept and updated in place. Replacing one under the pointer would lose the keyboard focus and
++// the double-click: the two clicks would land on different elements.
++const drawn = new Map();          // row -> element
+ function render() {
+   renderQueued = false;
+   const n = rows(), empty = $('empty');
+-  if (!n) { spacer.innerHTML = ''; empty.textContent = S.view ? '' : emptyText(); empty.style.display = 'flex'; return; }
++  if (!n) { drawn.clear(); spacer.innerHTML = ''; empty.textContent = S.view ? '' : emptyText(); empty.style.display = 'flex'; return; }
+   empty.style.display = 'none';
+   const top = list.scrollTop, h = list.clientHeight, tops = S.tops;
+   const r0 = Math.max(0, bisectRight(tops, top) - 1), r1 = Math.min(n - 1, bisectRight(tops, top + h) - 1);
+-  let html = '';
++  for (const [r, el] of drawn) if (r < r0 || r > r1) { el.remove(); drawn.delete(r); }
+   for (let r = r0; r <= r1; r++) {
+     const ln = lineOf(r), l = S.items[ln];
+     const cls = 'ln' + (S.selected.has(ln) ? ' sel' : '') + (S.active.has(ln) ? ' act' : (ln === S.current && !S.active.size ? ' cur' : ''));
+-    html += '<div class="' + cls + '" data-r="' + r + '" style="top:' + tops[r] + 'px;height:' + (tops[r + 1] - tops[r]) + 'px">'
+-      + '<div class="tm">' + fmtTime(l.s, S.hours) + '</div><div class="c1">'
++    const html = '<div class="tm">' + fmtTime(l.s, S.hours) + '</div><div class="c1">'
+       + l.parts.map(p => '<div class="p">' + (hl(p) || '&nbsp;') + '</div>').join('') + '</div>'
+-      + (S.altParts ? '<div class="c2">' + S.altParts[ln].map(p => '<div class="p">' + hl(p) + '</div>').join('') + '</div>' : '')
+-      + '</div>';
++      + (S.altParts ? '<div class="c2">' + S.altParts[ln].map(p => '<div class="p">' + hl(p) + '</div>').join('') + '</div>' : '');
++    let el = drawn.get(r);
++    if (!el) { el = document.createElement('div'); el.dataset.r = r; spacer.appendChild(el); drawn.set(r, el); }
++    if (el.drawnHtml !== html) { el.innerHTML = html; el.drawnHtml = html; }
++    el.className = cls;
++    el.style.top = tops[r] + 'px';
++    el.style.height = (tops[r + 1] - tops[r]) + 'px';
+   }
+-  spacer.innerHTML = html;
+ }
+ const queueRender = () => { if (!renderQueued) { renderQueued = true; requestAnimationFrame(render); } };
+ function scrollTo(px) {
+@@ -409,9 +415,9 @@ function onSelection() {
+   if (S.selected.size) setFollow(false);
+   render(); updateCompare(true); updateMatchLabel();
+ }
+-function selectLine(line) {
++function selectLine(line, scroll = true) {
+   S.selected = new Set([line]); S.anchor = S.focusLine = line;
+-  ensureVisible(rowFor(line));
++  if (scroll) ensureVisible(rowFor(line));
+   onSelection();
+ }
+ function clearSelection() { S.selected = new Set(); S.anchor = S.focusLine = -1; render(); }
+@@ -422,7 +428,7 @@ list.addEventListener('mousedown', e => {
+   if (r < 0) return;
+   list.focus();
+   const ln = lineOf(r);
+-  if (e.button === 2) { if (!S.selected.has(ln)) selectLine(ln); return; }
++  if (e.button === 2) { if (!S.selected.has(ln)) selectLine(ln, false); return; }
+   if (e.button !== 0) return;
+   if (e.shiftKey && S.anchor >= 0) {
+     const a = rowFor(S.anchor), lo = Math.min(a, r), hi = Math.max(a, r), sel = [];
+@@ -434,15 +440,13 @@ list.addEventListener('mousedown', e => {
+     s.has(ln) ? s.delete(ln) : s.add(ln);
+     S.anchor = S.focusLine = ln;
+     setSelection(s);
+-  } else selectLine(ln);
++  } else selectLine(ln, false);
+ });
+ list.addEventListener('dblclick', e => { const r = rowAt(e); if (r >= 0) seekTo(lineOf(r)); });
+ list.addEventListener('contextmenu', e => { e.preventDefault(); if (rowAt(e) >= 0) rowMenu(e.clientX, e.clientY, colAt(e)); });
+ list.addEventListener('wheel', e => {
+   if (e.ctrlKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }
+ }, {passive: false});
+-list.addEventListener('focus', render);
+-list.addEventListener('blur', render);
+ 
+ function keyMove(delta, e) {
+   const n = rows();
+@@ -464,22 +468,6 @@ const page = () => Math.max(1, Math.floor(list.clientHeight / (lh + 2 * padY + 1
+ // as the letter of its physical key; Latin layouts (AZERTY, Dvorak ...) keep their own letters.
+ const letter = e => S.opts && S.opts.any_layout && /^[^\x00-\x7f]+$/.test(e.key) && /^Key[A-Z]$/.test(e.code)
+   ? e.code[3].toLowerCase() : e.key;
+-list.addEventListener('keydown', e => {
+-  const k = letter(e), mod = e.ctrlKey || e.metaKey;
+-  if (k === 'ArrowDown') keyMove(1, e);
+-  else if (k === 'ArrowUp') keyMove(-1, e);
+-  else if (k === 'PageDown') keyMove(page(), e);
+-  else if (k === 'PageUp') keyMove(-page(), e);
+-  else if (k === 'Home' && rows()) keyTo(0, e);
+-  else if (k === 'End' && rows()) keyTo(rows() - 1, e);
+-  else if (k === 'Enter') { const s = selectedLines(); if (s.length) seekTo(s[0]); }
+-  else if (k === ' ') call('pause');
+-  else if (mod && (k === 'c' || k === 'C')) copySelected(false, 0);
+-  else if (mod && (k === 'a' || k === 'A')) { const all = []; for (let r = 0; r < rows(); r++) all.push(lineOf(r)); setSelection(all); }
+-  else return;
+-  e.preventDefault();
+-});
+-
+ // ---- time / follow ------------------------------------------------------------------------------
+ function updateTime(force) {
+   const t = S.time, items = S.items;
+@@ -694,17 +682,30 @@ document.addEventListener('mousedown', e => {
+   if (popupOwner && !(el && el.closest('#popup, .dd, #tracksbtn'))) closePopup();
+ });
+ document.addEventListener('contextmenu', e => e.preventDefault());
++// The shortcuts work wherever the focus is, except that the search box keeps its own editing keys.
+ document.addEventListener('keydown', e => {
+-  const k = letter(e), mod = e.ctrlKey || e.metaKey;
++  const k = letter(e), mod = e.ctrlKey || e.metaKey, typing = e.target === $('search');
+   if (k === 'Escape') {
+     if (popupOwner) closePopup();
+-    else if (document.activeElement === $('search') && S.query) { $('search').value = ''; S.query = ''; updateSearch(false); }
++    else if (typing && S.query) { $('search').value = ''; S.query = ''; updateSearch(false); }
+     else { clearSelection(); list.focus(); setFollow(true); centerOnLine(S.current); updateCompare(true); updateMatchLabel(); }
+   } else if (mod && (k === 'f' || k === 'F')) focusSearch();
+   else if (k === 'F3') nextMatch(e.shiftKey ? -1 : 1);
+   else if (mod && (k === '+' || k === '=')) zoom(1);
+   else if (mod && k === '-') zoom(-1);
+-  else if (k === ' ' && document.activeElement !== $('search') && document.activeElement !== list) call('pause');
++  else if (typing) return;
++  else if (k === 'ArrowDown') keyMove(1, e);
++  else if (k === 'ArrowUp') keyMove(-1, e);
++  else if (k === 'PageDown') keyMove(page(), e);
++  else if (k === 'PageUp') keyMove(-page(), e);
++  else if (k === 'Home' && rows()) keyTo(0, e);
++  else if (k === 'End' && rows()) keyTo(rows() - 1, e);
++  else if (k === 'Enter') { const s = selectedLines(); if (s.length) seekTo(s[0]); }
++  else if (k === ' ') call('pause');
++  else if (mod && (k === 'c' || k === 'C')) {
++    const text = window.getSelection().toString();      // (text marked in the pane of the other tracks)
++    if (text) call('copy', text); else copySelected(false, 0);
++  } else if (mod && (k === 'a' || k === 'A')) { const all = []; for (let r = 0; r < rows(); r++) all.push(lineOf(r)); setSelection(all); }
+   else return;
+   e.preventDefault();
+ });

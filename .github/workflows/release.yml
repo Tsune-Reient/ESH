@@ -1,0 +1,70 @@
+# Publishes a GitHub release whenever the script, the settings file or the installers change on main.
+# The tag is v<VERSION>.<n>: VERSION is the file of that name, n counts up by itself.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "script-opts/**"
+      - "installer/**"
+      - "VERSION"
+      - ".github/workflows/release.yml"
+  workflow_dispatch: # (the "Run workflow" button on the Actions page)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # (the tags, and the history for the release notes)
+
+      - name: Tests
+        run: |
+          python3 -m unittest discover -v -s tests/installer
+          python3 -m unittest discover -v -s tests/subtitle_browser
+
+      - name: Pack
+        run: |
+          git archive --format=zip -o "$RUNNER_TEMP/scripts.zip" HEAD scripts
+          git archive --format=zip -o "$RUNNER_TEMP/script-opts.zip" HEAD script-opts
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="$(tr -d '[:space:]' < VERSION)"
+          previous="$(git tag --list "v*" --sort=-version:refname | head -n 1)"
+          last="$(git tag --list "v$base.*" --sort=-version:refname | head -n 1)"
+          if [ -n "$last" ]; then tag="v$base.$(( ${last##*.} + 1 ))"; else tag="v$base.0"; fi
+
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            echo "**Install or update:** download the installer for your system and run it."
+            echo "Windows: \`install-windows.bat\` and \`install-windows.ps1\` in one folder. Linux / macOS: \`bash install-linux-macos.sh\`."
+            echo
+            echo "**By hand:** unpack \`scripts.zip\` and \`script-opts.zip\` into your mpv config folder"
+            echo "(\`script-opts.zip\` replaces your \`esh.conf\`, so keep a copy of yours)."
+            if [ -n "$previous" ]; then
+              echo
+              echo "## Changes since $previous"
+              git log --no-merges --pretty='- %s' "$previous..HEAD"
+            fi
+          } > "$notes"
+
+          gh release create "$tag" \
+            "$RUNNER_TEMP/scripts.zip" \
+            "$RUNNER_TEMP/script-opts.zip" \
+            installer/install-windows.bat \
+            installer/install-windows.ps1 \
+            installer/install-linux-macos.sh \
+            --target "$GITHUB_SHA" --title "ESH $tag" --notes-file "$notes" --latest
