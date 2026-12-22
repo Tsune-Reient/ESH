@@ -1,0 +1,662 @@
+<#
+.SYNOPSIS
+  ESH installer and updater for Windows.
+
+.DESCRIPTION
+  Finds your mpv config folder (the standard one in %APPDATA%, and a portable_config folder next to
+  mpv.exe), downloads the newest ESH from the repository and copies it there. Run it again at any time
+  to update. Your settings (script-opts\esh.conf) are never overwritten unless you use -OverwriteConfig.
+  When an update brings new settings, it offers to append them (with their comments) to your esh.conf,
+  after asking, leaving every value of yours alone.
+
+  Easiest: double-click install-windows.bat (it starts this file).
+
+.PARAMETER Path
+  Install into this mpv config folder (skips the detection).
+.PARAMETER Check
+  Only tell whether an update is available (exit code 10 = yes, 0 = no, 2 = not installed).
+.PARAMETER Yes
+  Never ask. Fails when the choice is ambiguous (use -Path then).
+.PARAMETER Force
+  Reinstall even when already up to date.
+.PARAMETER OverwriteConfig
+  Replace script-opts\esh.conf with the default one (the old one is saved as .bak).
+.PARAMETER NoMergeConfig
+  Do not offer to add the new settings of an update to your esh.conf.
+.PARAMETER NoBackup
+  With -Yes: do not make a backup of esh.conf before adding settings to it.
+.PARAMETER Lang
+  Language of the messages, e.g. de or pt-pt (default: the display language of Windows).
+.PARAMETER Deps
+  Only check the programs ESH can use and tell how to install the missing ones.
+.PARAMETER Repo
+  Another repository (default: the one set below, or the ESH_REPO environment variable).
+.PARAMETER Ref
+  A branch or tag (default: the repository's default branch, or the ESH_REF environment variable).
+.PARAMETER NoGit
+  Download a zip even when git is installed.
+#>
+[CmdletBinding()]
+param(
+    [string]$Path,
+    [switch]$Check,
+    [switch]$Yes,
+    [switch]$Force,
+    [switch]$OverwriteConfig,
+    [switch]$NoMergeConfig,
+    [switch]$NoBackup,
+    [string]$Lang,
+    [switch]$Deps,
+    [string]$Repo,
+    [string]$Ref,
+    [switch]$NoGit
+)
+
+$DefaultRepo = 'https://github.com/Tsune-Reient/ESH'
+
+# Native programs (git) write to stderr; keep PowerShell 5.1 from turning that into errors.
+$ErrorActionPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+
+if (-not $Repo) { $Repo = if ($env:ESH_REPO) { $env:ESH_REPO } else { $DefaultRepo } }
+if (-not $Ref)  { $Ref  = $env:ESH_REF }
+$Repo = $Repo.TrimEnd('/')
+
+function Say([string]$t)  { Write-Host $t }
+function Ok([string]$t)   { Write-Host $t -ForegroundColor Green }
+function Warn([string]$t) { Write-Host $t -ForegroundColor Yellow }
+function Fail([string]$t) { Write-Host $t -ForegroundColor Red; exit 1 }
+
+$DataDir = Join-Path $(if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [IO.Path]::GetTempPath() }) 'esh-installer'
+$TmpDir  = Join-Path ([IO.Path]::GetTempPath()) ('esh-install-' + [Guid]::NewGuid().ToString('N'))
+
+function Join-All([string[]]$parts) {
+    $r = $parts[0]
+    for ($i = 1; $i -lt $parts.Length; $i++) { $r = Join-Path $r $parts[$i] }
+    return $r
+}
+
+function Is-Dir([string]$p)  { return [bool]($p -and (Test-Path -LiteralPath $p -PathType Container -ErrorAction SilentlyContinue)) }
+function Is-File([string]$p) { return [bool]($p -and (Test-Path -LiteralPath $p -PathType Leaf -ErrorAction SilentlyContinue)) }
+function Short([string]$s)   { if ($s.Length -gt 7) { return $s.Substring(0, 7) } else { return $s } }
+
+function Expand-UserPath([string]$p) {
+    $p = $p.Trim().Trim('"')
+    if ($p -eq '~') { $p = $HOME } elseif ($p.StartsWith('~/') -or $p.StartsWith('~\')) { $p = Join-Path $HOME $p.Substring(2) }
+    $p = [Environment]::ExpandEnvironmentVariables($p)
+    return $p.TrimEnd('\', '/')
+}
+
+function Ask([string]$prompt) {
+    if ($Yes) { return '' }
+    try { return ([string](Read-Host $prompt)).Trim() } catch { Fail 'Nothing to ask with (no console). Run it with -Yes and -Path DIR.' }
+}
+
+function Confirm-Yes([string]$question) {      # Enter means yes (and so does -Yes)
+    while ($true) {
+        $a = Ask "$question [Y/n]"
+        if ($a -match '^(y|yes)?$') { return $true }
+        if ($a -match '^(n|no)$') { return $false }
+    }
+}
+
+# ---- language of the messages -------------------------------------------------------------------------
+
+# A culture (de-DE, zh-Hant-TW) -> the code of a file in installer/intl, 'en' for English or an unknown one.
+function Get-LangCode([string]$name) {
+    $l = $name.ToLowerInvariant().Replace('_', '-')
+    if ($l -match '^zh.*hans') { return 'zh' }
+    if ($l -match '^zh(.*hant|-(tw|hk|mo))') { return 'zh-tw' }
+    if ($l -match '^pt-pt') { return 'pt-pt' }
+    $l = ($l -split '-')[0]
+    if ($l -eq 'in') { return 'id' }
+    if ('be bg cs da de el es et fi fr hi hu id it ja kk ko lt lv nl pl pt ro ru sv th tr uk vi zh'.Split(' ') -contains $l) { return $l }
+    return 'en'
+}
+
+$script:Messages = $null
+
+# The texts are in intl/CODE.json, next to this script or else in the repository; English is in the code.
+function Load-Messages {
+    $code = Get-LangCode $(if ($Lang) { $Lang } else { (Get-UICulture).Name })
+    if ($code -eq 'en') { return }
+    # (piped output, e.g. to mpv, is UTF-8 and not the console's code page)
+    try { if ([Console]::IsOutputRedirected) { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } } catch { }
+    try {
+        $file = if ($PSScriptRoot) { Join-All @($PSScriptRoot, 'intl', "$code.json") } else { '' }
+        if (-not (Is-File $file)) {
+            $parts = Get-GitHubParts
+            if (-not $parts) { return }
+            New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
+            $file = Join-Path $TmpDir 'messages.json'
+            $url = "https://raw.githubusercontent.com/$parts/" + $(if ($Ref) { $Ref } else { 'HEAD' }) + "/installer/intl/$code.json"
+            Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
+        }
+        $script:Messages = [IO.File]::ReadAllText($file) | ConvertFrom-Json
+    } catch { }
+}
+
+# T TEXT VALUE... -> the English TEXT in the language in use, each %s replaced by a value
+function T([string]$text) {
+    if ($script:Messages) {
+        $found = $script:Messages.PSObject.Properties[$text]
+        if ($found) { $text = [string]$found.Value }
+    }
+    $pieces = $text -split '%s'
+    $out = $pieces[0]
+    for ($i = 1; $i -lt $pieces.Length; $i++) { $out += [string]$args[$i - 1] + $pieces[$i] }
+    return $out
+}
+
+# ---- finding mpv --------------------------------------------------------------------------------------
+
+function Resolve-RealExe([string]$exe) {
+    # Scoop puts a small mpv.exe shim in PATH; the real program is named in mpv.shim next to it.
+    $shim = [IO.Path]::ChangeExtension($exe, 'shim')
+    if (Is-File $shim) {
+        foreach ($line in @(Get-Content -LiteralPath $shim -ErrorAction SilentlyContinue)) {
+            if ($line -match '^\s*path\s*=\s*"?([^"]+?)"?\s*$' -and (Is-File $Matches[1])) { return $Matches[1] }
+        }
+    }
+    # winget and others use links
+    try {
+        $item = Get-Item -LiteralPath $exe -ErrorAction Stop
+        if ($item.LinkType -and $item.Target) {
+            $t = [string](@($item.Target)[0])
+            if (-not [IO.Path]::IsPathRooted($t)) { $t = Join-Path (Split-Path -Parent $exe) $t }
+            if (Is-File $t) { return $t }
+        }
+    } catch { }
+    return $exe
+}
+
+function Find-MpvExes {
+    $script:Exes = @()
+    $found = New-Object System.Collections.ArrayList
+    $add = {
+        param($p)
+        if ($p -and (Is-File $p)) { [void]$found.Add((Resolve-RealExe $p)) }
+    }
+    foreach ($c in @(Get-Command mpv.exe -All -ErrorAction SilentlyContinue)) { & $add $c.Source }
+    foreach ($proc in @(Get-Process -Name mpv -ErrorAction SilentlyContinue)) { try { & $add $proc.Path } catch { } }
+
+    $dirs = New-Object System.Collections.ArrayList
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA, $HOME)) {
+        if ($base) {
+            [void]$dirs.Add((Join-Path $base 'mpv'))
+            [void]$dirs.Add((Join-All @($base, 'Programs', 'mpv')))
+        }
+    }
+    try {
+        foreach ($d in [IO.DriveInfo]::GetDrives()) {
+            if ($d.DriveType -eq 'Fixed' -and $d.IsReady) { [void]$dirs.Add((Join-Path $d.RootDirectory.FullName 'mpv')) }
+        }
+    } catch { }
+    foreach ($d in $dirs) { & $add (Join-Path $d 'mpv.exe') }
+
+    $scoopRoots = @($env:SCOOP, (Join-Path $HOME 'scoop'), $env:SCOOP_GLOBAL)
+    if ($env:ProgramData) { $scoopRoots += (Join-Path $env:ProgramData 'scoop') }
+    foreach ($root in $scoopRoots) {
+        if ($root) {
+            foreach ($f in @(Get-ChildItem -Path (Join-All @($root, 'apps', 'mpv*', 'current', 'mpv.exe')) -ErrorAction SilentlyContinue)) { & $add $f.FullName }
+        }
+    }
+    if ($env:LOCALAPPDATA) {
+        foreach ($f in @(Get-ChildItem -Path (Join-All @($env:LOCALAPPDATA, 'Microsoft', 'WinGet', 'Packages', '*mpv*', 'mpv.exe')) -ErrorAction SilentlyContinue)) { & $add $f.FullName }
+    }
+    foreach ($folder in @((Join-Path $HOME 'Downloads'), (Join-Path $HOME 'Desktop'))) {
+        foreach ($f in @(Get-ChildItem -Path (Join-Path $folder 'mpv*') -Directory -ErrorAction SilentlyContinue)) { & $add (Join-Path $f.FullName 'mpv.exe') }
+    }
+    if ($PSScriptRoot) { & $add (Join-Path $PSScriptRoot 'mpv.exe') }
+
+    $seen = @{}
+    foreach ($e in $found) {
+        $key = ([IO.Path]::GetFullPath($e)).ToLowerInvariant()
+        if (-not $seen.ContainsKey($key)) { $seen[$key] = $true; $script:Exes += $e }
+    }
+}
+
+$script:Candidates = @()     # existing mpv config folders
+$script:Creatable  = @()     # folders that could be created
+$script:Exes       = @()
+
+function New-Item2([string]$path, [string]$label, [string]$exe) {
+    return [pscustomobject]@{ Path = $path; Label = $label; Exe = $exe }
+}
+
+function Add-Unique($list, $item) {
+    $key = ([IO.Path]::GetFullPath($item.Path)).ToLowerInvariant()
+    foreach ($x in $list) { if (([IO.Path]::GetFullPath($x.Path)).ToLowerInvariant() -eq $key) { return $list } }
+    return @($list) + $item
+}
+
+function Detect-Folders {
+    Find-MpvExes
+    $script:Candidates = @(); $script:Creatable = @()
+
+    if ($env:MPV_HOME) {
+        $it = New-Item2 $env:MPV_HOME (T '%s (mpv reads only this folder)' 'MPV_HOME') ''
+        if (Is-Dir $env:MPV_HOME) { $script:Candidates = Add-Unique $script:Candidates $it }
+    }
+    $appdata = if ($env:APPDATA) { Join-Path $env:APPDATA 'mpv' } else { '' }
+    if ($appdata) {
+        $it = New-Item2 $appdata (T 'standard mpv config folder') ''
+        if (Is-Dir $appdata) { $script:Candidates = Add-Unique $script:Candidates $it }
+        else { $script:Creatable = Add-Unique $script:Creatable $it }
+    }
+    foreach ($exe in $script:Exes) {
+        $dir = Split-Path -Parent $exe
+        $pc = Join-Path $dir 'portable_config'
+        $it = New-Item2 $pc (T '%s (mpv reads only this folder)' $exe) $exe
+        if (Is-Dir $pc) { $script:Candidates = Add-Unique $script:Candidates $it }
+        else { $script:Creatable = Add-Unique $script:Creatable (New-Item2 $pc (T 'new folder next to %s' $exe) $exe) }
+    }
+}
+
+function Get-EshCommit([string]$dir) {
+    $f = Join-All @($dir, 'scripts', 'esh', '.esh-version')
+    if (Is-File $f) {
+        foreach ($line in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) {
+            if ($line -match '^commit=([0-9a-fA-F]+)\s*$') { return $Matches[1] }
+        }
+    }
+    return ''
+}
+
+function Pick-Item($items) {
+    $items = @($items)
+    while ($true) {
+        for ($i = 0; $i -lt $items.Count; $i++) {
+            Write-Host ("  {0}) {1}" -f ($i + 1), $items[$i].Label)
+            Write-Host ("       {0}" -f $items[$i].Path) -ForegroundColor DarkGray
+        }
+        Write-Host ('  c) ' + (T 'another folder'))
+        $reply = Ask ((T 'Choose') + ' [1]')
+        if (-not $reply) { $reply = '1' }
+        if ($reply -ieq 'c') {
+            $p = Ask (T 'Folder')
+            if ($p) { return (New-Item2 (Expand-UserPath $p) '' '') }
+            continue
+        }
+        $n = 0
+        if ([int]::TryParse($reply, [ref]$n) -and $n -ge 1 -and $n -le $items.Count) { return $items[$n - 1] }
+    }
+}
+
+$script:Target = ''
+$script:TargetExe = ''
+
+function Choose-Target {
+    if ($Path) { $script:Target = Expand-UserPath $Path; return }
+    Detect-Folders
+    $cands = @($script:Candidates)
+
+    if ($cands.Count -eq 0) {
+        Warn (T 'No mpv config folder exists yet.')
+        $opts = @($script:Creatable)
+        if ($Yes) {
+            if ($opts.Count -gt 0) { $script:Target = $opts[0].Path; return }
+            Fail ((T 'No mpv config folder exists yet.') + ' (-Path DIR)')
+        }
+        Say (T 'Where should ESH go?')
+        $pick = Pick-Item $opts
+        $script:Target = $pick.Path; $script:TargetExe = $pick.Exe
+        return
+    }
+
+    $installed = @($cands | Where-Object { Get-EshCommit $_.Path })
+    if ($installed.Count -eq 1) {
+        $script:Target = $installed[0].Path; $script:TargetExe = $installed[0].Exe
+        Say (T 'ESH is installed in %s' $script:Target)
+        if (Confirm-Yes (T 'Update it there? (n: choose another folder)')) { return }
+    } elseif ($cands.Count -eq 1) {
+        $script:Target = $cands[0].Path; $script:TargetExe = $cands[0].Exe
+        Say (T 'Found the mpv config folder: %s' $script:Target)
+        return
+    }
+
+    if ($Yes) { Fail ((T 'Several mpv config folders found.') + ' (-Path DIR)') }
+    $items = @()
+    foreach ($c in $cands) {
+        $label = $c.Label
+        $ec = Get-EshCommit $c.Path
+        if ($ec) { $label += " - ESH $(Short $ec)" }
+        $items += (New-Item2 $c.Path $label $c.Exe)
+    }
+    Say ((T 'Several mpv config folders found.') + ' ' + (T 'Where should ESH go?'))
+    $pick = Pick-Item $items
+    $script:Target = $pick.Path; $script:TargetExe = $pick.Exe
+}
+
+$script:MissingRequired = 0
+$script:MissingOptional = 0
+
+# $state: ok / required / optional / unsure
+function Dep-Line([string]$state, [string]$label, [string]$note, [string]$hint) {
+    $tag = '[!]'; $col = 'Yellow'
+    switch ($state) {
+        'ok'       { $tag = '[+]'; $col = 'Green' }
+        'required' { $script:MissingRequired = 1; $label += ' (' + (T 'missing') + ')' }
+        'optional' { $script:MissingOptional = 1; $label += ' (' + (T 'missing') + ', ' + (T 'optional') + ')' }
+        default    { $tag = '[?]' }
+    }
+    Write-Host ('  ' + $tag + ' ') -ForegroundColor $col -NoNewline
+    Write-Host $label -NoNewline
+    Write-Host ('  - ' + $note) -ForegroundColor DarkGray
+    if ($state -ne 'ok' -and $hint) { Write-Host ('      ' + (T 'install: %s' $hint)) }
+}
+
+function Find-Tool([string]$name) {
+    $cmd = Get-Command $name -ErrorAction SilentlyContinue
+    if ($cmd) { return $true }
+    $dirs = @()
+    if ($script:TargetExe) { $dirs += (Split-Path -Parent $script:TargetExe) }
+    foreach ($e in $script:Exes) { $dirs += (Split-Path -Parent $e) }
+    foreach ($d in $dirs) { if (Is-File (Join-Path $d $name)) { return $true } }
+    return $false
+}
+
+function Test-PythonWebview {
+    # ESH tries pythonw, pyw -3, python, py -3; the console twins are used here to be able to run a test
+    $result = 'none'
+    foreach ($cand in @(@('python'), @('py', '-3'))) {
+        $cmd = Get-Command $cand[0] -ErrorAction SilentlyContinue
+        if (-not $cmd) { continue }
+        $extra = @($cand | Select-Object -Skip 1)
+        try {
+            & $cmd.Source @extra -c 'import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)' 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) { continue }       # (also the Microsoft Store stub, which is not a Python)
+            $result = 'nowebview'
+            & $cmd.Source @extra -c 'import webview' 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) { return 'ok' }
+        } catch { }
+    }
+    return $result
+}
+
+function Report-Dependencies {
+    $script:MissingRequired = 0; $script:MissingOptional = 0
+    if (-not $script:Exes -or $script:Exes.Count -eq 0) { Find-MpvExes }
+    Say (T 'Programs ESH uses')
+
+    $needs = T 'ESH needs mpv %s or newer' '0.41'
+    $exe = $script:TargetExe
+    if (-not $exe -and $script:Exes.Count -gt 0) { $exe = $script:Exes[0] }
+    if (-not $exe) {
+        Dep-Line 'unsure' 'mpv' ((T 'not found; fine if you start it some other way') + " ($needs)")
+    } else {
+        $ver = ''
+        try { $ver = [string](@(& $exe --version 2>$null) -match '^mpv[ -]v?\d' | Select-Object -First 1) } catch { }
+        if ($ver -match '^mpv[ -]v?(\d+)\.(\d+)') {
+            $label = "mpv $($Matches[1]).$($Matches[2])"
+            if ([int]$Matches[1] -eq 0 -and [int]$Matches[2] -lt 41) {
+                Dep-Line 'unsure' $label $needs 'https://mpv.io/installation/'
+                $script:MissingRequired = 1
+            } else { Dep-Line 'ok' $label (T 'the player') }
+        } else { Dep-Line 'unsure' 'mpv' $needs }
+    }
+
+    if (Get-Command curl.exe -ErrorAction SilentlyContinue) { Dep-Line 'ok' 'curl.exe' (T 'translation') }
+    else { Dep-Line 'required' 'curl.exe' (T 'translation') 'Windows 10 (1803+) / Windows 11' }
+
+    $state = if ((Find-Tool 'ffmpeg.exe') -and (Find-Tool 'ffprobe.exe')) { 'ok' } else { 'optional' }
+    Dep-Line $state 'ffmpeg.exe + ffprobe.exe' (T 'embedded fonts, joining split sentences, more tracks in the Subtitle browser') 'winget install Gyan.FFmpeg'
+
+    $window = T 'the Subtitle browser window'
+    switch (Test-PythonWebview) {
+        'ok'        { Dep-Line 'ok' 'Python 3 + pywebview' $window }
+        'nowebview' { Dep-Line 'optional' 'pywebview' $window 'python -m pip install pywebview' }
+        default     { Dep-Line 'optional' 'Python 3 + pywebview' $window 'winget install Python.Python.3.13 ; py -m pip install pywebview' }
+    }
+
+    $state = if ($exe -or (Find-Tool 'ffplay.exe')) { 'ok' } else { 'optional' }
+    Dep-Line $state 'mpv / ffplay' (T 'reading a word aloud') 'winget install Gyan.FFmpeg'
+
+    if ($script:MissingRequired) { Warn (T 'Something ESH needs is missing: install it first (see above).') }
+    elseif ($script:MissingOptional) { Write-Host (T 'The optional ones only matter for the feature named next to them.') -ForegroundColor DarkGray }
+    else { Ok (T 'Everything ESH can use is installed.') }
+}
+
+# ---- getting ESH --------------------------------------------------------------------------------------
+
+function Test-Git {
+    if ($NoGit) { return $false }
+    return [bool](Get-Command git -ErrorAction SilentlyContinue)
+}
+
+function Get-GitHubParts {
+    if ($Repo -match '^https?://github\.com/([^/]+)/([^/]+?)(\.git)?$') { return "$($Matches[1])/$($Matches[2])" }
+    return ''
+}
+
+function Get-RemoteCommit {
+    $out = ''
+    if (Test-Git) {
+        $refs = if ($Ref) { @("refs/heads/$Ref", "refs/tags/$Ref^{}", "refs/tags/$Ref") } else { @('HEAD') }
+        foreach ($r in $refs) {
+            $o = @(& git ls-remote $Repo $r 2>$null)
+            if ($LASTEXITCODE -eq 0 -and $o.Count -gt 0) { $out = ([string]$o[0]) -split '\s+' | Select-Object -First 1; if ($out) { break } }
+        }
+    } else {
+        $url = $env:ESH_SHA_URL
+        if (-not $url) {
+            $parts = Get-GitHubParts
+            if (-not $parts) { Fail "Without git, the repository must be a github.com address: $Repo" }
+            $url = "https://api.github.com/repos/$parts/commits/" + $(if ($Ref) { $Ref } else { 'HEAD' })
+        }
+        try {
+            $r = Invoke-RestMethod -Uri $url -UseBasicParsing -Headers @{ 'Accept' = 'application/vnd.github.sha'; 'User-Agent' = 'esh-installer' }
+            if ($r -is [byte[]]) { $r = [Text.Encoding]::UTF8.GetString($r) }
+            $out = ([string]$r).Trim()
+        } catch { $out = '' }
+    }
+    if ($out -match '^[0-9a-f]{7,64}$') { return $out }
+    return ''
+}
+
+$script:Src = ''
+
+function Fetch-Source {
+    if (Test-Git) {
+        New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+        $repoDir = Join-Path $DataDir 'repo'
+        Say (T 'Downloading ESH ...')
+        $fetchRef = if ($Ref) { $Ref } else { 'HEAD' }
+        $updated = $false
+        if (Is-Dir (Join-Path $repoDir '.git')) {
+            & git -C $repoDir remote set-url origin $Repo 2>$null
+            & git -C $repoDir fetch -q --depth 1 origin $fetchRef 2>$null
+            if ($LASTEXITCODE -eq 0) {
+                & git -C $repoDir reset -q --hard FETCH_HEAD 2>$null
+                if ($LASTEXITCODE -eq 0) { & git -C $repoDir clean -q -fdx 2>$null; $updated = $true }
+            }
+        }
+        if (-not $updated) {
+            if (Test-Path -LiteralPath $repoDir) { Remove-Item -Recurse -Force -LiteralPath $repoDir }
+            if ($Ref) { & git clone -q --depth 1 --branch $Ref $Repo $repoDir 2>$null } else { & git clone -q --depth 1 $Repo $repoDir 2>$null }
+            if ($LASTEXITCODE -ne 0) { Fail (T 'Could not download %s' $Repo) }
+        }
+        $script:Src = $repoDir
+    } else {
+        $url = $env:ESH_ZIP_URL
+        if (-not $url) {
+            $parts = Get-GitHubParts
+            if (-not $parts) { Fail "Without git, the repository must be a github.com address: $Repo" }
+            $url = "https://github.com/$parts/archive/" + $(if ($Ref) { $Ref } else { 'HEAD' }) + '.zip'
+        }
+        Say (T 'Downloading ESH ...')
+        New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
+        $zip = Join-Path $TmpDir 'esh.zip'
+        try { Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -Headers @{ 'User-Agent' = 'esh-installer' } }
+        catch { Fail (T 'Could not download %s' $url) }
+        $dest = Join-Path $TmpDir 'unzipped'
+        try { Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force } catch { Fail (T 'Could not download %s' $url) }
+        $top = @(Get-ChildItem -LiteralPath $dest -Directory) | Select-Object -First 1
+        if (-not $top) { Fail (T 'Could not download %s' $url) }
+        $script:Src = $top.FullName
+    }
+    if (-not (Is-File (Join-All @($script:Src, 'scripts', 'esh', 'main.lua')))) { Fail (T 'The download does not look like ESH (%s is missing).' 'scripts\esh\main.lua') }
+    if (-not (Is-File (Join-All @($script:Src, 'script-opts', 'esh.conf')))) { Fail (T 'The download does not look like ESH (%s is missing).' 'script-opts\esh.conf') }
+}
+
+function Install-Files([string]$target, [string]$commit) {
+    $scripts = Join-Path $target 'scripts'
+    $opts    = Join-Path $target 'script-opts'
+    try { New-Item -ItemType Directory -Force -Path $scripts, $opts -ErrorAction Stop | Out-Null }
+    catch { Fail (T 'Cannot write to %s' $target) }
+
+    # (the staging folders are outside scripts\ so mpv never loads a half-copied script)
+    $stage = Join-Path $target ".esh-new-$PID"
+    $old   = Join-Path $target ".esh-old-$PID"
+    foreach ($p in @($stage, $old)) { if (Test-Path -LiteralPath $p) { Remove-Item -Recurse -Force -LiteralPath $p } }
+    try { Copy-Item -Recurse -Force -LiteralPath (Join-All @($script:Src, 'scripts', 'esh')) -Destination $stage -ErrorAction Stop }
+    catch { Fail (T 'Cannot write to %s' $target) }
+    Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+    $refText = if ($Ref) { $Ref } else { 'HEAD' }
+    $version = "commit=$commit`nrepo=$Repo`nref=$refText`ninstalled=" + (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') + "`n"
+    [IO.File]::WriteAllText((Join-Path $stage '.esh-version'), $version, (New-Object Text.UTF8Encoding $false))
+
+    $live = Join-Path $scripts 'esh'
+    try {
+        if (Test-Path -LiteralPath $live) { Move-Item -LiteralPath $live -Destination $old -ErrorAction Stop }
+        Move-Item -LiteralPath $stage -Destination $live -ErrorAction Stop
+    } catch {
+        if ((Test-Path -LiteralPath $old) -and -not (Test-Path -LiteralPath $live)) { Move-Item -LiteralPath $old -Destination $live -ErrorAction SilentlyContinue }
+        Remove-Item -Recurse -Force -LiteralPath $stage -ErrorAction SilentlyContinue
+        Fail (T 'Cannot replace %s. Close mpv and the Subtitle browser window, then run this again.' $live)
+    }
+    if (Test-Path -LiteralPath $old) { Remove-Item -Recurse -Force -LiteralPath $old -ErrorAction SilentlyContinue }
+
+    $conf = Join-Path $opts 'esh.conf'
+    $shipped = Join-All @($script:Src, 'script-opts', 'esh.conf')
+    if (-not (Test-Path -LiteralPath $conf)) {
+        try { Copy-Item -LiteralPath $shipped -Destination $conf -ErrorAction Stop } catch { Fail (T 'Cannot write to %s' $conf) }
+        Say (T 'Default settings written to %s' $conf)
+    } elseif ($OverwriteConfig) {
+        $backup = "$conf.bak." + (Get-Date -Format 'yyyyMMddHHmmss')
+        try {
+            Copy-Item -LiteralPath $conf -Destination $backup -ErrorAction Stop
+            Copy-Item -Force -LiteralPath $shipped -Destination $conf -ErrorAction Stop
+        } catch { Fail (T 'Cannot write to %s' $conf) }
+        Say (T 'Settings reset to the defaults. The old file was saved as %s' $backup)
+    } else {
+        Write-Host (T 'Your settings in %s were kept.' $conf) -ForegroundColor DarkGray
+        Merge-Config $shipped $conf $commit
+    }
+}
+
+# Settings of the new esh.conf that the user's file does not have, found by name. Only whole "name=value" lines
+# count; the comment lines right above a setting travel with it. Values the user has are never looked at.
+function Get-MissingSettings([string]$conf, [string]$shipped) {
+    $have = @{}
+    foreach ($l in ([IO.File]::ReadAllText($conf) -split "`r?`n")) {
+        if ($l -cmatch '^([A-Za-z0-9_]+)=') { $have[$Matches[1]] = $true }
+    }
+    $names = New-Object System.Collections.ArrayList
+    $blocks = New-Object System.Collections.ArrayList
+    $buf = New-Object System.Collections.ArrayList
+    foreach ($l in ([IO.File]::ReadAllText($shipped) -split "`r?`n")) {
+        if ($l.StartsWith('#')) { if ($l -notmatch '^# =+') { [void]$buf.Add($l) }; continue }
+        if ($l -cmatch '^([A-Za-z0-9_]+)=') {
+            $k = $Matches[1]
+            if (-not $have.ContainsKey($k)) {
+                [void]$names.Add($k)
+                foreach ($b in $buf) { [void]$blocks.Add($b) }
+                [void]$blocks.Add($l); [void]$blocks.Add('')
+            }
+        }
+        $buf.Clear()
+    }
+    return [pscustomobject]@{ Names = @($names); Blocks = @($blocks) }
+}
+
+function Merge-Config([string]$shipped, [string]$conf, [string]$commit) {
+    $r = Get-MissingSettings $conf $shipped
+    $names = @($r.Names)
+    if ($names.Count -eq 0) { return }
+    $shown = (@($names | Select-Object -First 12)) -join ', '
+    if ($names.Count -gt 12) { $shown += ', ...' }
+    Say ''
+    Say (T 'New settings that your esh.conf does not have yet: %s' $names.Count)
+    Say "  $shown"
+    Write-Host (T 'ESH works without them (it uses the defaults).') -ForegroundColor DarkGray
+    if ($NoMergeConfig) { return }
+    if (-not (Confirm-Yes (T 'Add them to the end of your esh.conf? Your own values stay as they are.'))) { return }
+    $save = if ($Yes) { -not $NoBackup } else { Confirm-Yes (T 'Save a backup copy of your esh.conf first?') }
+    if ($save) {
+        $backup = "$conf.bak." + (Get-Date -Format 'yyyyMMddHHmmss')
+        try { Copy-Item -LiteralPath $conf -Destination $backup -ErrorAction Stop }
+        catch { Warn (T 'Cannot write to %s' $backup); return }
+        Say (T 'Backup saved: %s' $backup)
+    }
+    $text = [IO.File]::ReadAllText($conf)
+    $eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+    $add = ''
+    if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $add += $eol }
+    $head = @('', ('# ============================== ADDED BY THE INSTALLER (' + (Get-Date -Format 'yyyy-MM-dd') + ', ESH ' + (Short $commit) + ') =============================='),
+              '# New settings of this version, with their defaults. Nothing above this line was changed.', '')
+    foreach ($l in (@($head) + @($r.Blocks))) { $add += $l + $eol }
+    try {
+        [IO.File]::AppendAllText($conf, $add, (New-Object Text.UTF8Encoding $false))
+        Ok (T 'New settings added to esh.conf: %s' $names.Count)
+    } catch { Warn (T 'Cannot write to %s' $conf) }
+}
+
+# ---- main ---------------------------------------------------------------------------------------------
+
+try {
+    Load-Messages
+    if ($Deps) {
+        Report-Dependencies
+        exit $script:MissingRequired
+    }
+    if ($Check) {
+        $targets = @()
+        if ($Path) { $targets = @(Expand-UserPath $Path) }
+        else {
+            Detect-Folders
+            $targets = @($script:Candidates | Where-Object { Get-EshCommit $_.Path } | ForEach-Object { $_.Path })
+        }
+        if ($targets.Count -eq 0) { Say (T 'ESH is not installed.'); exit 2 }
+        $remote = Get-RemoteCommit
+        if (-not $remote) { Fail (T 'Could not reach the repository (%s). Check your internet connection.' $Repo) }
+        $status = 0
+        foreach ($dir in $targets) {
+            $lc = Get-EshCommit $dir
+            if (-not $lc) { Say ("${dir}: " + (T 'ESH is not installed.')); if ($status -eq 0) { $status = 2 } }
+            elseif ($lc -eq $remote) { Ok ("${dir}: " + (T 'ESH is up to date (%s).' (Short $lc))) }
+            else { Warn ("${dir}: " + (T 'An update is available: %s' "$(Short $lc) -> $(Short $remote)")); $status = 10 }
+        }
+        exit $status
+    }
+
+    Say (T 'ESH installer')
+    Choose-Target
+    if (-not $script:Target) { exit 1 }
+    $target = $script:Target
+    Say (T 'Installing into: %s' $target)
+
+    $remote = Get-RemoteCommit
+    if (-not $remote) { Fail (T 'Could not reach the repository (%s). Check your internet connection.' $Repo) }
+    $localCommit = Get-EshCommit $target
+
+    if ($localCommit -and $localCommit -eq $remote -and -not $Force -and -not $OverwriteConfig) {
+        Ok (T 'ESH is up to date (%s).' (Short $localCommit))
+        exit 0
+    }
+
+    Fetch-Source
+    Install-Files $target $remote
+
+    if (-not $localCommit -or $localCommit -eq $remote) { Ok (T 'ESH %s installed.' (Short $remote)) }
+    else { Ok (T 'ESH updated: %s' "$(Short $localCommit) -> $(Short $remote)") }
+    Say ''
+    Report-Dependencies
+    Say ''
+    Say (T 'Start mpv. A welcome window asks for your languages the first time; %s opens the settings.' 'Alt+m')
+    Say (T 'To update later, run this installer again.')
+} finally {
+    if (Test-Path -LiteralPath $TmpDir) { Remove-Item -Recurse -Force -LiteralPath $TmpDir -ErrorAction SilentlyContinue }
+}

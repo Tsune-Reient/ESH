@@ -1,0 +1,10 @@
+# Privacy and security
+
+- Subtitle text, hovered words and selected words are sent to the translation service you choose. Websites opened from the keys, and dictionaries and websites opened by Click-a-Word, receive the text in their address.
+- Detailed mode also sends each hovered word, and nothing else, to the dictionaries that are switched on: `translate.googleapis.com` and `clients5.google.com` (Google), `api.dictionaryapi.dev` (Free Dictionary API) and `en.wiktionary.org` (Wikimedia). Reading a word aloud fetches the recording from `translate.google.com`, from the dictionary, or from your custom link. None of them needs a key or an account. Switch a source off under **Hover › Detailed mode settings › Dictionaries** to stop sending words to it. The looked-up words are kept in `esh_cache.json` in mpv's cache folder (**Remember looked-up words** off: not kept), and saved words in the words file you chose; both are plain text.
+- With **Add to Anki** on, each saved word, its translations and its subtitle line (and, unless turned off, a screenshot and the line’s audio) are sent to AnkiConnect, by default on your own computer. If AnkiWeb sync is on in Anki, the cards sync like your other cards.
+- With the LLM service, the subtitle text (and, with sentence context, the subtitle around a hovered word) is sent to the provider you chose, under that provider's terms; nothing leaves your computer with Ollama or LM Studio. See [LLM translation](Translation-services.md#llm-translation).
+- API keys are stored in `esh.conf` as plain text. **Do not share that file.** Saving from the menu keeps your comments but writes the keys as typed.
+- On Linux and macOS, keys reach `curl` through standard input and never appear in the process list. On Windows, mpv cannot give a program standard input, so keys are passed to `curl` as arguments for the few seconds a request takes; other programs running as your Windows user could see them during that time.
+- Saving writes a temporary file next to the settings file and then replaces the original. On Linux the temporary file is private (mode 0600).
+- The debug report contains subtitle text and file paths.

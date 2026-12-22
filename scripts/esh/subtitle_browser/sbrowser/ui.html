@@ -1,0 +1,752 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Subtitle Browser</title>
+<style>
+/* The colors are ESH's menu look (Menu theme, Menu appearance), set by app.theme() as variables. */
+:root {
+  --bg: #18181b; --panel: #212125; --field: #18181b; --text: #e0e0e4; --dim: #8c8c96; --faint: #6a6a72;
+  --alt: #b4c4dc; --accent: #68b0ff; --current: #243856; --sel: #344e76; --sel-text: #e0e0e4; --sel-dim: #b0b8c8;
+  --sel-idle: #3e404a; --button: #2a2a30; --button-hover: #36363c; --on: #68b0ff; --on-text: #18181b;
+  --border: #36363c; --line: #26262b; --match: #806400; --bad: #ff7878;
+  --radius: 6px; --button-radius: 5px; --sel-radius: 4px; --font: system-ui, sans-serif; --size: 11pt;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--panel); color: var(--text); font-family: var(--font); font-size: var(--size);
+  display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; cursor: default; }
+button, input { font: inherit; color: inherit; }
+#top { padding: 6px 6px 6px; display: flex; flex-direction: column; gap: 4px; flex: none; }
+.row { display: flex; gap: 4px; align-items: center; }
+.btn { background: var(--button); border: 1px solid var(--border); border-radius: var(--button-radius);
+  padding: 2px 8px; white-space: nowrap; cursor: pointer; }
+.btn:hover { background: var(--button-hover); }
+.btn.on { background: var(--on); color: var(--on-text); border-color: var(--on); }
+.btn.off { color: var(--faint); cursor: default; }
+.btn.off:hover { background: var(--button); }
+.dd { text-align: left; display: flex; justify-content: space-between; gap: 8px; background: var(--field);
+  padding: 3px 8px; overflow: hidden; }
+.dd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd.off { color: var(--faint); }
+#search { flex: 1; min-width: 60px; background: var(--field); border: 1px solid var(--border);
+  border-radius: var(--button-radius); padding: 3px 6px; outline: none; user-select: text; -webkit-user-select: text; }
+#search:focus { border-color: var(--accent); }
+#search::placeholder { color: var(--dim); }
+#count { color: var(--dim); min-width: 4em; text-align: right; }
+#count.bad { color: var(--bad); }
+#main { flex: 1; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); }
+#list { flex: 1; overflow-y: auto; position: relative; background: var(--bg); outline: none; min-height: 60px; }
+#spacer { position: relative; width: 100%; }
+#empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  color: var(--dim); padding: 20px; white-space: pre-line; }
+.ln { position: absolute; left: 0; right: 0; display: flex; padding: 4px 10px 4px 0; line-height: 1.35;
+  border-bottom: 1px solid var(--line); }
+.ln .tm { flex: none; width: var(--tcol); padding-left: 10px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ln .c1, .ln .c2 { flex: 1; min-width: 0; }
+.ln .c2 { color: var(--alt); border-left: 1px solid var(--line); padding-left: 9px; margin-left: 9px; }
+.ln .p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln mark { background: var(--match); color: inherit; border-radius: 2px; }
+.ln.act { background: var(--current); border-bottom-color: transparent; }
+.ln.act .tm { color: var(--accent); }
+.ln.act::before, .ln.cur::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+.ln.cur::before { background: var(--dim); }
+.ln.sel { background: var(--sel-idle); border-bottom-color: transparent; border-radius: var(--sel-radius); }
+#list:focus .ln.sel { background: var(--sel); color: var(--sel-text); }
+#list:focus .ln.sel .tm, #list:focus .ln.sel .c2 { color: var(--sel-dim); }
+#sash { flex: none; height: 5px; background: var(--border); cursor: row-resize; }
+#pane { flex: none; display: flex; flex-direction: column; min-height: 40px; }
+#pane .head { display: flex; align-items: center; gap: 6px; padding: 4px 6px 2px; }
+#cmplabel { flex: 1; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cmp { flex: 1; overflow-y: auto; padding: 2px 10px 4px; user-select: text; -webkit-user-select: text; cursor: text; }
+#cmp .lab { color: var(--accent); font-weight: bold; font-size: 0.8em; text-transform: uppercase; margin-top: 4px; }
+#cmp .none { color: var(--dim); }
+#cmp .txt { white-space: pre-wrap; }
+#status { flex: none; display: flex; align-items: center; gap: 4px; padding: 3px 4px 3px 8px; border-top: 1px solid var(--line); }
+#statustext { flex: 1; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup { position: fixed; z-index: 10; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 4px; min-width: 120px; max-height: 70vh; overflow-y: auto; box-shadow: 0 4px 16px rgba(0,0,0,.35); display: none; }
+.popup .it { padding: 4px 12px; border-radius: var(--sel-radius); white-space: nowrap; cursor: pointer; }
+.popup .it:hover, .popup .it.hi { background: var(--sel); color: var(--sel-text); }
+.popup .it.off { color: var(--faint); cursor: default; background: none; }
+.popup .it .key { float: right; margin-left: 24px; color: var(--dim); }
+.popup .sep { height: 1px; background: var(--line); margin: 4px 6px; }
+.popup .note { padding: 6px 12px; color: var(--dim); }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--button-hover); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--dim); background-clip: padding-box; }
+</style>
+</head>
+<body>
+<div id="top">
+  <button class="btn dd" id="combo"><span></span>▾</button>
+  <button class="btn dd" id="altcombo"><span></span>▾</button>
+  <div class="row">
+    <input id="search" spellcheck="false" autocomplete="off">
+    <span id="count"></span>
+    <button class="btn" id="prev">▲</button>
+    <button class="btn" id="next">▼</button>
+    <button class="btn" id="filter"></button>
+    <button class="btn" id="follow"></button>
+    <button class="btn" id="ontop"></button>
+  </div>
+</div>
+<div id="main">
+  <div id="list" tabindex="0"><div id="spacer"></div><div id="empty"></div></div>
+  <div id="sash"></div>
+  <div id="pane">
+    <div class="head"><span id="cmplabel"></span><button class="btn" id="tracksbtn"></button></div>
+    <div id="cmp"></div>
+  </div>
+</div>
+<div id="status"><span id="statustext"></span><button class="btn" id="cmptoggle"></button></div>
+<div class="popup" id="popup"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let TEXTS = {};
+const tr = s => TEXTS[s] || s;
+const fmt = (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); };
+const call = (name, ...args) => window.pywebview.api[name](...args);
+window.addEventListener('error', e => { try { call('error', e.message + ' @' + e.lineno); } catch (_) { /* not ready */ } });
+
+function fmtTime(t, hours) {
+  if (t == null || !(t >= 0)) t = 0;
+  const n = Math.floor(t), h = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, s = n % 60;
+  const p = x => String(x).padStart(2, '0');
+  return hours || h > 0 ? h + ':' + p(m) + ':' + p(s) : p(m) + ':' + p(s);
+}
+function fmtTimeMs(t) {
+  const ms = Math.round(Math.max(0, t || 0) * 1000), p = (x, n) => String(x).padStart(n, '0');
+  return Math.floor(ms / 3600000) + ':' + p(Math.floor(ms / 60000) % 60, 2) + ':' + p(Math.floor(ms / 1000) % 60, 2) + '.' + p(ms % 1000, 3);
+}
+const bisectRight = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (x < a[m]) hi = m; else lo = m + 1; } return lo; };
+
+// ---- state ------------------------------------------------------------------------------------
+const S = {
+  tracks: [], sid: 0, ssid: 0, playing: false, percent: -1, niri: false, mac: false, settings: {},
+  data: {},                 // track key -> {count, items: [{s, e, t, parts}], starts, maxDur}
+  chosen: null,             // the track chosen in the top dropdown; null: the player's
+  shown: null, alt: null, altKey: null, altManual: false, opts: {}, hidden: new Set(), extra: new Set(),
+  time: null, follow: true, filter: false, top: false, query: '',
+  items: [], altParts: null, altTexts: null, matches: [], view: null, rowOf: null, tops: [0], hours: false,
+  selected: new Set(), anchor: -1, focusLine: -1, current: -1, active: new Set(),
+  menuCol: 0, cmpOpen: true, cmpH: 0, font: 11, cmpSig: '',
+};
+const save = changes => call('save', changes);
+const label = t => t ? t.label : '';
+const trackText = t => '#' + t.id + '  ' + t.label + (t.codec ? '  (' + t.codec + ')' : '');
+const comboText = t => (t.id === S.sid && S.sid > 0 ? '● ' : t.id === S.ssid && S.ssid > 0 ? '○ ' : '   ') + trackText(t);
+const hasLines = t => t && S.data[t.key] && t.count >= 0;
+const linesOf = t => (t && S.data[t.key]) ? S.data[t.key].items : null;
+
+function split(text) {
+  let p = text ? text.split('\n') : [''];
+  if (p.length > 4) p = p.slice(0, 3).concat([p.slice(3).join(' ')]);
+  return p;
+}
+function setData(key, rows, count) {
+  const items = rows.map(r => ({s: r[0], e: r[1], t: r[2], parts: split(r[2])}));
+  S.data[key] = {count, items, starts: items.map(l => l.s), maxDur: items.reduce((m, l) => Math.max(m, l.e - l.s), 0)};
+}
+// The text of track t during [a, b] (a == b: at that instant), or null
+function textAt(t, a, b) {
+  const d = S.data[t.key];
+  if (!d) return null;
+  const hi = bisectRight(d.starts, b), found = [];
+  for (let i = hi - 1; i >= Math.max(0, hi - 80); i--) {
+    const l = d.items[i];
+    if (l.s + d.maxDur <= a) break;
+    if (a === b) { if (l.e > a) found.push(l.t); }
+    else {
+      const ov = Math.min(l.e, b) - Math.max(l.s, a), need = Math.min(0.3, 0.4 * Math.min(l.e - l.s, b - a));
+      if (ov > need) found.push(l.t);
+    }
+  }
+  if (!found.length) return null;
+  return [...new Set(found.reverse())].join('\n');
+}
+
+// ---- from the back end -----------------------------------------------------------------------
+const app = {
+  tracks(m) {
+    S.tracks = m.tracks; S.sid = m.sid; S.ssid = m.ssid; S.playing = m.playing; S.percent = m.percent;
+    const keys = new Set(S.tracks.map(t => t.key));
+    for (const k of Object.keys(S.data)) if (!keys.has(k)) delete S.data[k];
+    const fetches = S.tracks.filter(t => t.count >= 0 && (!S.data[t.key] || S.data[t.key].count !== t.count))
+      .map(t => call('lines', t.key).then(rows => setData(t.key, rows, t.count)));
+    Promise.all(fetches).then(() => refreshAll(true));
+    if (!fetches.length) refreshAll(true);
+  },
+  time(t) { S.time = t; updateTime(); },
+  theme(p) { applyTheme(p); },
+  options(o) { S.opts = o || {}; S.altSig = null; refreshAll(true); },
+};
+
+// The text size: the window's own (Ctrl+wheel, S.font in pt) times the size the menu asks for (Subtitle browser > Appearance)
+function applySize() {
+  document.documentElement.style.setProperty('--size', (S.font * (S.scale || 1)).toFixed(2) + 'pt');
+}
+function applyTheme(p) {
+  if (!p) return;
+  const root = document.documentElement.style;
+  const names = {BG: 'bg', PANEL: 'panel', FIELD: 'field', TEXT: 'text', DIM: 'dim', FAINT: 'faint', ALT: 'alt',
+    ACCENT: 'accent', CURRENT: 'current', SEL: 'sel', SEL_TEXT: 'sel-text', SEL_DIM: 'sel-dim', SEL_IDLE: 'sel-idle',
+    BUTTON: 'button', BUTTON_HOVER: 'button-hover', ON: 'on', ON_TEXT: 'on-text', BORDER: 'border', LINE: 'line',
+    MATCH: 'match', BAD: 'bad'};
+  for (const [k, v] of Object.entries(names))
+    if (typeof p[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(p[k])) root.setProperty('--' + v, p[k]);
+  for (const [k, v] of [['RADIUS', 'radius'], ['BUTTON_RADIUS', 'button-radius'], ['SEL_RADIUS', 'sel-radius']])
+    if (typeof p[k] === 'number' && p[k] >= 0 && p[k] <= 40) root.setProperty('--' + v, p[k] + 'px');
+  if (typeof p.FONT === 'string')
+    root.setProperty('--font', (p.FONT.trim() ? '"' + p.FONT.trim().replace(/"/g, '') + '", ' : '') + 'system-ui, sans-serif');
+  if (typeof p.SCALE === 'number' && p.SCALE >= 20 && p.SCALE <= 400) S.scale = p.SCALE / 100;
+  applySize();
+  relayout(); render();
+}
+
+// ---- refresh -----------------------------------------------------------------------------------
+// Setting "Auto second column" (default on): the second column's track is remembered between runs, and when the
+// player switches to the track that was in the second column, the two columns swap. Off: nothing opens by itself;
+// the second column is only what is picked in its menu, for as long as that track is not the first column.
+const autoSecond = () => S.opts.auto_second !== false;
+function resolveShown() {
+  const ts = S.tracks;
+  if (S.chosen) { const c = ts.find(t => t.key === S.chosen); if (c) return c; S.chosen = null; }
+  return ts.find(t => t.id === S.sid && S.sid > 0) || ts.find(t => t.id === S.ssid && S.ssid > 0)
+    || ts.find(t => t.count >= 0 && !t.live) || ts[0] || null;
+}
+function refreshAll(keepList) {
+  const before = S.shown;
+  S.shown = resolveShown();
+  if (autoSecond() && before && S.shown && S.shown.key !== before.key && S.altKey && S.shown.hide === S.altKey && before.hide !== S.altKey) {
+    S.altKey = before.hide;      // the second column's track became the first: swap them
+    save({alt: S.altKey});
+  }
+  const sh = S.shown, items = linesOf(sh) || [];
+  const same = keepList && before && sh && before.key === sh.key && S.items === items;
+  if (!same) {
+    const keep = before && sh && before.key === sh.key;
+    S.items = items;
+    S.hours = items.length > 0 && items[items.length - 1].s >= 3600;
+    if (!keep) { S.selected = new Set(); S.anchor = S.focusLine = -1; S.current = -1; S.active = new Set(); $('list').scrollTop = 0; }
+    else S.selected = new Set([...S.selected].filter(i => i < items.length));
+    S.altSig = null;
+  }
+  refreshAlt();
+  updateSearch(false);
+  if (!same && !(before && sh && before.key === sh.key)) setFollow(true);
+  updateTime(true);
+  refreshCombo();
+  updateCompare(true);
+  updateStatus();
+}
+function emptyText() {
+  const sh = S.shown;
+  if (!S.tracks.length) return tr(S.playing ? 'This file has no subtitle tracks' : 'Nothing is playing');
+  if (sh && sh.loading) return tr('Reading subtitles…');
+  if (sh && sh.note && !(linesOf(sh) || []).length) return sh.label + '\n\n' + sh.note;
+  return tr('No lines');
+}
+function refreshAlt() {
+  const sh = S.shown;
+  S.altCands = S.tracks.filter(t => (!sh || t.key !== sh.key) && hasLines(t) && !t.live);
+  if (!autoSecond() && S.altKey && (!S.altManual || (sh && sh.hide === S.altKey))) { S.altKey = null; S.altManual = false; }
+  S.alt = S.altCands.find(t => S.altKey && t.hide === S.altKey) || null;
+  const sig = (sh ? sh.key : '') + '|' + (S.alt ? S.alt.key + ':' + S.alt.count : '') + '|' + S.items.length;
+  if (sig === S.altSig) return;
+  S.altSig = sig;
+  S.altTexts = S.alt && S.items.length ? S.items.map(l => textAt(S.alt, l.s, l.e)) : null;
+  S.altParts = S.altTexts ? S.altTexts.map(x => x ? split(x) : []) : null;
+  relayout();
+}
+
+// ---- dropdowns and popups -----------------------------------------------------------------------
+let popupOwner = null;
+function closePopup() { const p = $('popup'); p.style.display = 'none'; p.innerHTML = ''; popupOwner = null; }
+// items: [{text, run, off, key, sep, hi, keep}] ; at: the element to open under, or {x, y}
+function openPopup(owner, items, at, right) {
+  closePopup();
+  const p = $('popup');
+  p.innerHTML = items.map((it, i) => it.sep ? '<div class="sep"></div>' : it.note ? '<div class="note">' + esc(it.note) + '</div>'
+    : '<div class="it' + (it.off ? ' off' : '') + (it.hi ? ' hi' : '') + '" data-i="' + i + '">' + esc(it.text)
+      + (it.key ? '<span class="key">' + esc(it.key) + '</span>' : '') + '</div>').join('');
+  p.style.display = 'block';
+  p.style.minWidth = at.getBoundingClientRect ? at.getBoundingClientRect().width + 'px' : '120px';
+  const r = at.getBoundingClientRect ? at.getBoundingClientRect() : {left: at.x, right: at.x, top: at.y, bottom: at.y};
+  const w = p.offsetWidth, h = p.offsetHeight, W = innerWidth, H = innerHeight;
+  let x = right ? r.right - w : r.left, y = r.bottom + 2;
+  if (y + h > H) y = Math.max(0, r.top - h - 2);
+  p.style.left = Math.max(0, Math.min(x, W - w)) + 'px';
+  p.style.top = Math.max(0, y) + 'px';
+  popupOwner = owner;
+  p.onclick = e => {
+    const el = e.target.closest('.it');
+    if (!el) return;
+    const it = items[+el.dataset.i];
+    if (it.off) return;
+    if (!it.keep) closePopup();
+    it.run(el);
+  };
+  const hi = p.querySelector('.hi');
+  if (hi) hi.scrollIntoView({block: 'nearest'});
+}
+function refreshCombo() {
+  const sh = S.shown;
+  const auto = tr("Player's track") + (S.chosen === null && sh ? ':  ' + sh.label : '');
+  $('combo').firstChild.textContent = S.chosen === null ? auto : comboText(sh);
+  const alt = $('altcombo');
+  alt.firstChild.textContent = S.alt ? tr('Second column:  ') + comboText(S.alt).trim() + '' : tr('Second column: none');
+  alt.classList.toggle('off', !S.altCands.length);
+}
+$('combo').onclick = () => {
+  if (popupOwner === 'combo') return closePopup();
+  const sh = S.shown;
+  const items = [{text: tr("Player's track") + (S.chosen === null && sh ? ':  ' + sh.label : ''), hi: S.chosen === null,
+    run: () => { S.chosen = null; refreshAll(false); $('list').focus(); }}];
+  for (const t of S.tracks) items.push({text: comboText(t), hi: S.chosen === t.key,
+    run: () => { S.chosen = t.key; refreshAll(false); $('list').focus(); }});
+  openPopup('combo', items, $('combo'));
+};
+$('altcombo').onclick = () => {
+  if (popupOwner === 'alt') return closePopup();
+  if (!S.altCands.length) return;
+  const pick = t => { S.altKey = t ? t.hide : null; S.altManual = !!t; if (autoSecond()) save({alt: S.altKey});
+    S.altSig = null; refreshAlt(); updateSearch(false);
+    if (S.follow) centerOnLine(S.current); render(); refreshCombo(); updateCompare(true); $('list').focus(); };
+  const items = [{text: tr('Second column: none'), hi: !S.alt, run: () => pick(null)}];
+  for (const t of S.altCands) items.push({text: tr('Second column:  ') + comboText(t).trim(), hi: S.alt === t, run: () => pick(t)});
+  openPopup('alt', items, $('altcombo'));
+};
+
+// ---- the list ------------------------------------------------------------------------------------
+const list = $('list'), spacer = $('spacer');
+let lh = 18, padY = 4, programmatic = 0;
+const rows = () => S.view ? S.view.length : S.items.length;
+const lineOf = r => S.view ? S.view[r] : r;
+const rowFor = line => S.view ? (S.rowOf.has(line) ? S.rowOf.get(line) : -1) : line;
+function relayout() {
+  const px = parseFloat(getComputedStyle(document.body).fontSize) || 15;
+  lh = Math.round(px * 1.35);
+  document.documentElement.style.setProperty('--tcol', (S.hours ? 6.6 : 4.4) * px * 0.62 + 20 + 'px');
+  const n = rows(), tops = new Array(n + 1);
+  tops[0] = 0;
+  for (let r = 0; r < n; r++) {
+    const ln = lineOf(r), a = S.altParts ? S.altParts[ln].length : 0;
+    tops[r + 1] = tops[r] + Math.max(S.items[ln].parts.length, a, 1) * lh + 2 * padY + 1;
+  }
+  S.tops = tops;
+  spacer.style.height = tops[n] + 'px';
+}
+// Lower case for search, the same length as the text (İ lowers to two letters: it is kept as it is), so a position
+// found in the folded text is the same in `text`; the query is folded alike, so a typed İ finds İ
+function fold(text) {
+  const low = text.toLowerCase();
+  return low.length === text.length ? low : Array.from(text, c => { const l = c.toLowerCase(); return l.length === c.length ? l : c; }).join('');
+}
+function hl(text) {
+  if (!S.query) return esc(text);
+  const low = fold(text), q = fold(S.query);
+  let out = '', i = 0, k;
+  while ((k = low.indexOf(q, i)) >= 0) { out += esc(text.slice(i, k)) + '<mark>' + esc(text.slice(k, k + q.length)) + '</mark>'; i = k + q.length; }
+  return out + esc(text.slice(i));
+}
+let renderQueued = false;
+function render() {
+  renderQueued = false;
+  const n = rows(), empty = $('empty');
+  if (!n) { spacer.innerHTML = ''; empty.textContent = S.view ? '' : emptyText(); empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+  const top = list.scrollTop, h = list.clientHeight, tops = S.tops;
+  const r0 = Math.max(0, bisectRight(tops, top) - 1), r1 = Math.min(n - 1, bisectRight(tops, top + h) - 1);
+  let html = '';
+  for (let r = r0; r <= r1; r++) {
+    const ln = lineOf(r), l = S.items[ln];
+    const cls = 'ln' + (S.selected.has(ln) ? ' sel' : '') + (S.active.has(ln) ? ' act' : (ln === S.current && !S.active.size ? ' cur' : ''));
+    html += '<div class="' + cls + '" data-r="' + r + '" style="top:' + tops[r] + 'px;height:' + (tops[r + 1] - tops[r]) + 'px">'
+      + '<div class="tm">' + fmtTime(l.s, S.hours) + '</div><div class="c1">'
+      + l.parts.map(p => '<div class="p">' + (hl(p) || '&nbsp;') + '</div>').join('') + '</div>'
+      + (S.altParts ? '<div class="c2">' + S.altParts[ln].map(p => '<div class="p">' + hl(p) + '</div>').join('') + '</div>' : '')
+      + '</div>';
+  }
+  spacer.innerHTML = html;
+}
+const queueRender = () => { if (!renderQueued) { renderQueued = true; requestAnimationFrame(render); } };
+function scrollTo(px) {
+  const max = Math.max(0, S.tops[rows()] - list.clientHeight);
+  px = Math.max(0, Math.min(max, px));
+  if (Math.abs(list.scrollTop - px) < 1) return;
+  programmatic++;
+  list.scrollTop = px;
+  queueRender();
+}
+function centerOnLine(line) {
+  const r = line >= 0 ? rowFor(line) : -1;
+  if (r < 0) return;
+  scrollTo(S.tops[r] + (S.tops[r + 1] - S.tops[r]) / 2 - list.clientHeight / 2);
+}
+function ensureVisible(r) {
+  if (r < 0) return;
+  if (S.tops[r] < list.scrollTop) scrollTo(S.tops[r]);
+  else if (S.tops[r + 1] > list.scrollTop + list.clientHeight) scrollTo(S.tops[r + 1] - list.clientHeight);
+}
+list.addEventListener('scroll', () => {
+  if (programmatic > 0) programmatic--;
+  else setFollow(false);         // the person scrolled
+  queueRender();
+});
+new ResizeObserver(() => { if (S.follow) centerOnLine(S.current); queueRender(); }).observe(list);
+
+function selectedLines() { return [...S.selected].sort((a, b) => a - b); }
+function setSelection(lines, anchor) {
+  S.selected = new Set(lines);
+  if (anchor !== undefined) S.anchor = anchor;
+  onSelection();
+}
+function onSelection() {
+  if (S.selected.size) setFollow(false);
+  render(); updateCompare(true); updateMatchLabel();
+}
+function selectLine(line) {
+  S.selected = new Set([line]); S.anchor = S.focusLine = line;
+  ensureVisible(rowFor(line));
+  onSelection();
+}
+function clearSelection() { S.selected = new Set(); S.anchor = S.focusLine = -1; render(); }
+function rowAt(e) { const el = e.target.closest('.ln'); return el ? +el.dataset.r : -1; }
+function colAt(e) { return S.altParts && e.target.closest('.c2') ? 1 : 0; }
+list.addEventListener('mousedown', e => {
+  const r = rowAt(e);
+  if (r < 0) return;
+  list.focus();
+  const ln = lineOf(r);
+  if (e.button === 2) { if (!S.selected.has(ln)) selectLine(ln); return; }
+  if (e.button !== 0) return;
+  if (e.shiftKey && S.anchor >= 0) {
+    const a = rowFor(S.anchor), lo = Math.min(a, r), hi = Math.max(a, r), sel = [];
+    for (let i = lo; i <= hi; i++) sel.push(lineOf(i));
+    S.focusLine = ln;
+    setSelection(sel);
+  } else if (e.ctrlKey || e.metaKey) {
+    const s = new Set(S.selected);
+    s.has(ln) ? s.delete(ln) : s.add(ln);
+    S.anchor = S.focusLine = ln;
+    setSelection(s);
+  } else selectLine(ln);
+});
+list.addEventListener('dblclick', e => { const r = rowAt(e); if (r >= 0) seekTo(lineOf(r)); });
+list.addEventListener('contextmenu', e => { e.preventDefault(); if (rowAt(e) >= 0) rowMenu(e.clientX, e.clientY, colAt(e)); });
+list.addEventListener('wheel', e => {
+  if (e.ctrlKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }
+}, {passive: false});
+list.addEventListener('focus', render);
+list.addEventListener('blur', render);
+
+function keyMove(delta, e) {
+  const n = rows();
+  if (!n) return;
+  const cur = S.focusLine >= 0 ? rowFor(S.focusLine) : rowFor(Math.max(0, S.current));
+  const r = Math.max(0, Math.min(n - 1, (cur < 0 ? 0 : cur) + delta));
+  keyTo(r, e);
+}
+function keyTo(r, e) {
+  const ln = lineOf(r);
+  if (e.shiftKey && S.anchor >= 0) {
+    const a = rowFor(S.anchor), sel = [];
+    for (let i = Math.min(a, r); i <= Math.max(a, r); i++) sel.push(lineOf(i));
+    S.focusLine = ln; ensureVisible(r); setSelection(sel);
+  } else selectLine(ln);
+}
+const page = () => Math.max(1, Math.floor(list.clientHeight / (lh + 2 * padY + 1)) - 1);
+// The letter of a shortcut. With "Keys work on any keyboard layout", a key that types a non-Latin character counts
+// as the letter of its physical key; Latin layouts (AZERTY, Dvorak ...) keep their own letters.
+const letter = e => S.opts && S.opts.any_layout && /^[^\x00-\x7f]+$/.test(e.key) && /^Key[A-Z]$/.test(e.code)
+  ? e.code[3].toLowerCase() : e.key;
+list.addEventListener('keydown', e => {
+  const k = letter(e), mod = e.ctrlKey || e.metaKey;
+  if (k === 'ArrowDown') keyMove(1, e);
+  else if (k === 'ArrowUp') keyMove(-1, e);
+  else if (k === 'PageDown') keyMove(page(), e);
+  else if (k === 'PageUp') keyMove(-page(), e);
+  else if (k === 'Home' && rows()) keyTo(0, e);
+  else if (k === 'End' && rows()) keyTo(rows() - 1, e);
+  else if (k === 'Enter') { const s = selectedLines(); if (s.length) seekTo(s[0]); }
+  else if (k === ' ') call('pause');
+  else if (mod && (k === 'c' || k === 'C')) copySelected(false, 0);
+  else if (mod && (k === 'a' || k === 'A')) { const all = []; for (let r = 0; r < rows(); r++) all.push(lineOf(r)); setSelection(all); }
+  else return;
+  e.preventDefault();
+});
+
+// ---- time / follow ------------------------------------------------------------------------------
+function updateTime(force) {
+  const t = S.time, items = S.items;
+  let cur = -1, act = new Set();
+  if (t != null && items.length) {
+    // (new lines of the track may have come in before refreshAll takes them: their starts would not match `items`)
+    const d = S.data[S.shown.key], starts = d && d.items === items ? d.starts : items.map(l => l.s);
+    const idx = bisectRight(starts, t) - 1;
+    for (let i = idx; i >= 0 && idx - i < 64; i--) if (items[i].e > t) act.add(i);
+    cur = act.size ? Math.max(...act) : idx;
+  }
+  const changed = cur !== S.current || act.size !== S.active.size || [...act].some(i => !S.active.has(i));
+  if (changed || force) {
+    S.current = cur; S.active = act;
+    if (S.follow) centerOnLine(cur);
+    queueRender();
+  }
+  updateCompare(false);
+}
+function setFollow(on) {
+  if (S.follow === on) return;
+  S.follow = on;
+  $('follow').classList.toggle('on', on);
+  updateStatus();
+}
+function seekTo(line) {
+  const l = S.items[line];
+  if (!l) return;
+  call('seek', l.s);
+  clearSelection(); setFollow(true); centerOnLine(line); updateCompare(true);
+}
+
+// ---- search --------------------------------------------------------------------------------------
+function updateSearch(jump) {
+  const q = S.query;
+  S.matches = [];
+  if (q) {
+    const ql = fold(q), alt = S.altTexts;
+    S.items.forEach((l, i) => { if (fold(l.t).includes(ql) || (alt && alt[i] && fold(alt[i]).includes(ql))) S.matches.push(i); });
+  }
+  applyFilter();
+  if (jump && q && S.matches.length && !S.filter) {
+    const from = Math.max(0, S.current);
+    setFollow(false);
+    centerOnLine(S.matches.find(m => m >= from) ?? S.matches[0]);
+  }
+  updateMatchLabel();
+}
+function applyFilter() {
+  const on = S.filter && !!S.query;
+  S.view = on ? S.matches.slice() : null;
+  S.rowOf = on ? new Map(S.view.map((l, r) => [l, r])) : null;
+  relayout();
+  if (on) setFollow(false);
+  queueRender();
+  updateStatus();
+}
+function updateMatchLabel() {
+  const c = $('count');
+  if (!S.query) { c.textContent = ''; return; }
+  const s = selectedLines(), k = s.length ? S.matches.indexOf(s[0]) : -1;
+  c.textContent = (k >= 0 ? (k + 1) + '/' : '') + S.matches.length;
+  c.classList.toggle('bad', !S.matches.length);
+}
+function nextMatch(dir) {
+  if (!S.matches.length) return;
+  const s = selectedLines(), from = s.length ? s[0] : S.current;
+  const k = dir > 0 ? (S.matches.find(m => m > from) ?? S.matches[0])
+    : ([...S.matches].reverse().find(m => m < from) ?? S.matches[S.matches.length - 1]);
+  setFollow(false);
+  selectLine(k);
+  centerOnLine(k);
+}
+$('search').addEventListener('input', e => { S.query = e.target.value; updateSearch(true); });
+$('search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { nextMatch(e.shiftKey ? -1 : 1); e.preventDefault(); }
+  else if (e.key === 'ArrowDown') { list.focus(); e.preventDefault(); }
+});
+$('next').onclick = () => nextMatch(1);
+$('prev').onclick = () => nextMatch(-1);
+$('filter').onclick = () => { S.filter = !S.filter; $('filter').classList.toggle('on', S.filter); save({filter: S.filter}); applyFilter(); };
+$('follow').onclick = () => {
+  setFollow(!S.follow);
+  if (S.follow) { clearSelection(); centerOnLine(S.current); updateCompare(true); }
+};
+$('ontop').onclick = () => {
+  if (S.niri) return;
+  S.top = !S.top; $('ontop').classList.toggle('on', S.top); call('on_top', S.top);
+};
+
+// ---- the pane of the other tracks ------------------------------------------------------------------
+function paneOn(t) {
+  if ((S.shown && t.key === S.shown.key) || (S.alt && t.key === S.alt.key)) return S.extra.has(t.hide);
+  return !S.hidden.has(t.hide);
+}
+function updateCompare(force) {
+  if (!S.cmpShown) return;
+  const cmp = $('cmp'), sel = selectedLines(), sh = S.shown;
+  if (!force && window.getSelection().toString() && cmp.contains(window.getSelection().anchorNode)) return;
+  let a, b, head;
+  if (sel.length && S.items[sel[0]]) {
+    const l = S.items[sel[0]]; a = l.s; b = l.e;
+    head = tr('Other tracks at the selected line  ') + fmtTime(l.s, true);
+  } else { a = b = S.time; head = tr('Other tracks right now'); }
+  const items = S.tracks.filter(t => hasLines(t) && paneOn(t)).map(t => [t.label, a == null ? null : textAt(t, a, b)]);
+  const hiddenCount = S.tracks.filter(t => hasLines(t) && (!sh || t.key !== sh.key) && (!S.alt || t.key !== S.alt.key) && S.hidden.has(t.hide)).length;
+  if (hiddenCount) head += fmt(tr('   (%d hidden)'), hiddenCount);
+  $('cmplabel').textContent = head;
+  const sig = JSON.stringify(items);
+  if (sig === S.cmpSig) return;
+  S.cmpSig = sig;
+  cmp.innerHTML = items.length ? items.map(([lab, text]) => '<div class="lab">' + esc(lab) + '</div><div class="'
+    + (text ? 'txt">' + esc(text) : 'none">—') + '</div>').join('')
+    : '<div class="none">' + esc(tr('No tracks selected here. Use "Tracks ▾" to choose some.')) + '</div>';
+}
+function refreshCompareVisibility() {
+  const available = S.tracks.some(t => (t.count >= 0 || t.loading) && (!S.shown || t.key !== S.shown.key));
+  S.cmpShown = available && S.cmpOpen;
+  $('pane').style.display = $('sash').style.display = S.cmpShown ? '' : 'none';
+  $('pane').style.height = S.cmpH + 'px';
+  const tg = $('cmptoggle');
+  tg.style.display = available ? '' : 'none';
+  tg.textContent = tr(S.cmpShown ? '▾ Other tracks' : '▴ Other tracks');
+  if (S.cmpShown) { S.cmpSig = ''; updateCompare(true); }
+}
+$('cmptoggle').onclick = () => { S.cmpOpen = !S.cmpOpen; save({cmp_open: S.cmpOpen}); refreshCompareVisibility(); };
+$('tracksbtn').onclick = () => {
+  if (popupOwner === 'tracks') return closePopup();
+  const cands = S.tracks.filter(hasLines);
+  const item = t => {
+    const inCol = (S.shown && t.key === S.shown.key) || (S.alt && t.key === S.alt.key);
+    const suffix = S.shown && t.key === S.shown.key ? tr('   · column 1') : S.alt && t.key === S.alt.key ? tr('   · column 2') : '';
+    return {text: (paneOn(t) ? '☑  ' : '☐  ') + trackText(t) + suffix, keep: true, run: el => {
+      const target = inCol ? S.extra : S.hidden, nowOn = !paneOn(t);
+      if (nowOn === !!inCol) target.add(t.hide); else target.delete(t.hide);
+      el.textContent = (paneOn(t) ? '☑  ' : '☐  ') + trackText(t) + suffix;
+      save({hidden: [...S.hidden].sort(), extra: [...S.extra].sort()});
+      updateCompare(true);
+    }};
+  };
+  openPopup('tracks', cands.length ? cands.map(item) : [{note: tr('No text subtitle tracks')}], $('tracksbtn'), true);
+};
+$('cmp').addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const selection = window.getSelection().toString();
+  openPopup('cmpmenu', [{text: tr('Copy'), run: () => call('copy', selection || $('cmp').innerText.trim())},
+    {text: tr('Copy all'), run: () => call('copy', $('cmp').innerText.trim())}], {x: e.clientX, y: e.clientY});
+});
+$('cmp').addEventListener('mouseup', () => { if (!window.getSelection().toString()) updateCompare(true); });
+// the pane's height: drag the bar above it
+$('sash').addEventListener('mousedown', e => {
+  e.preventDefault();
+  const startY = e.clientY, startH = $('pane').offsetHeight, maxH = $('main').offsetHeight - 65;
+  const move = ev => { S.cmpH = Math.max(40, Math.min(maxH, startH - (ev.clientY - startY))); $('pane').style.height = S.cmpH + 'px'; };
+  const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); save({compare: S.cmpH}); };
+  addEventListener('mousemove', move); addEventListener('mouseup', up);
+});
+
+// ---- status, menus, clipboard ---------------------------------------------------------------------
+function updateStatus() {
+  refreshCompareVisibility();
+  const t = S.shown;
+  let s = '';
+  if (t) {
+    if (t.loading) s = tr('Reading subtitles from the file…') + (S.percent >= 0 ? ' ' + S.percent + '%' : '');
+    else if (t.count < 0) s = t.label + ' — ' + (t.note || tr('no text'));
+    else {
+      s = fmt(tr('%s — %d lines'), t.label, S.items.length);
+      if (t.live) s += tr(' so far (collected during playback)');
+      if (S.filter && S.query) s += fmt(tr(', %d shown'), S.matches.length);
+      if (t.id !== S.sid) s += tr('  ·  not the track shown in the player');
+    }
+    if (!S.follow && t.count >= 0) s += tr('  ·  Esc: back to the current line');
+  }
+  $('statustext').textContent = s;
+}
+const columnTrack = col => col === 1 && S.alt ? S.alt : S.shown;
+function copySelected(stamps, col) {
+  const sel = selectedLines();
+  if (!S.shown || !sel.length) return;
+  const out = [];
+  for (const i of sel) {
+    const l = S.items[i], text = col === 1 && S.altTexts ? S.altTexts[i] : l.t;
+    if (text) out.push(stamps ? '[' + fmtTimeMs(l.s) + '] ' + text.replace(/\n/g, ' ') : text);
+  }
+  if (out.length) call('copy', out.join('\n'));
+}
+function rowMenu(x, y, col) {
+  col = col === 1 && S.alt ? 1 : 0;
+  const t = columnTrack(col), name = label(t), has = S.selected.size > 0;
+  openPopup('rowmenu', [
+    {text: tr('Seek to this line'), key: 'Enter', off: !has, run: () => { const s = selectedLines(); if (s.length) seekTo(s[0]); }},
+    {sep: true},
+    {text: fmt(tr('Copy text (%s)'), name), key: 'Ctrl+C', off: !has, run: () => copySelected(false, col)},
+    {text: fmt(tr('Copy with timestamps (%s)'), name), off: !has, run: () => copySelected(true, col)},
+    {sep: true},
+    {text: fmt(tr('Show %s in the player'), name), off: !(t && t.id !== S.sid), run: () => call('show_in_player', t.id)},
+  ], {x, y});
+}
+function zoom(dir) {
+  const n = Math.max(7, Math.min(28, S.font + dir));
+  if (n === S.font) return;
+  S.font = n;
+  applySize();
+  save({font: n});
+  relayout(); if (S.follow) centerOnLine(S.current); queueRender();
+}
+function focusSearch() { $('search').focus(); $('search').select(); }
+
+document.addEventListener('mousedown', e => {
+  const el = e.target instanceof Element ? e.target : null;
+  if (popupOwner && !(el && el.closest('#popup, .dd, #tracksbtn'))) closePopup();
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  const k = letter(e), mod = e.ctrlKey || e.metaKey;
+  if (k === 'Escape') {
+    if (popupOwner) closePopup();
+    else if (document.activeElement === $('search') && S.query) { $('search').value = ''; S.query = ''; updateSearch(false); }
+    else { clearSelection(); list.focus(); setFollow(true); centerOnLine(S.current); updateCompare(true); updateMatchLabel(); }
+  } else if (mod && (k === 'f' || k === 'F')) focusSearch();
+  else if (k === 'F3') nextMatch(e.shiftKey ? -1 : 1);
+  else if (mod && (k === '+' || k === '=')) zoom(1);
+  else if (mod && k === '-') zoom(-1);
+  else if (k === ' ' && document.activeElement !== $('search') && document.activeElement !== list) call('pause');
+  else return;
+  e.preventDefault();
+});
+
+// ---- start ---------------------------------------------------------------------------------------
+function texts() {
+  $('search').placeholder = tr('Search  (Ctrl+F)');
+  $('filter').textContent = tr('Only matches'); $('follow').textContent = tr('Follow'); $('ontop').textContent = tr('On top');
+  $('tracksbtn').textContent = tr('Tracks ▾');
+  const tips = {combo: tr('Which track to list. "Player\'s track" follows what mpv is showing;\nany other choice does not change the player.'),
+    altcombo: tr('Show a second subtitle track next to this one, line by line\n(matched by time). Search looks in both.'),
+    filter: tr('With text in the search box: hide every line that does not match,\ninstead of just highlighting the matches.'),
+    follow: tr('Keep the list scrolled to the line playing now.\nTurns off when you scroll or select a line; Esc turns it back on.'),
+    ontop: S.niri ? tr('Not available on Niri: it has no always-on-top, and a fullscreen window\ncovers floating windows. Put this window on another monitor, or see docs/Subtitle-browser.md.')
+      : tr('Keep this window above other windows'),
+    next: tr('Next match (Enter)'), prev: tr('Previous match (Shift+Enter)'),
+    tracksbtn: tr('Choose which tracks appear in this pane'), cmptoggle: tr('Show or hide the pane with the other tracks')};
+  for (const [id, tip] of Object.entries(tips)) $(id).title = tip;
+}
+window.addEventListener('pywebviewready', () => call('ready').then(init => {
+  TEXTS = init.texts || {};
+  S.niri = init.niri; S.mac = init.mac;
+  const st = S.settings = init.settings || {};
+  S.font = Math.max(7, Math.min(28, typeof st.font === 'number' ? st.font : (S.mac ? 13 : 11)));
+  applySize();
+  S.hidden = new Set(Array.isArray(st.hidden) ? st.hidden : []);
+  S.extra = new Set(Array.isArray(st.extra) ? st.extra : []);
+  S.cmpOpen = st.cmp_open !== false;
+  S.altKey = typeof st.alt === 'string' ? st.alt : null;
+  S.opts = init.options || {};
+  S.filter = !!st.filter; S.top = !!st.top && !S.niri;
+  S.cmpH = Math.max(40, typeof st.compare === 'number' ? st.compare : 160);
+  S.time = init.time;
+  $('filter').classList.toggle('on', S.filter);
+  $('follow').classList.add('on');
+  $('ontop').classList.toggle('on', S.top);
+  $('ontop').classList.toggle('off', S.niri);
+  texts();
+  applyTheme(init.palette);
+  refreshAll(false);
+  list.focus();
+}));
+</script>
+</body>
+</html>
