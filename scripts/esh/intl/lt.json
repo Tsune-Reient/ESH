@@ -638,5 +638,9 @@
 	"Open changelog": "Atidaryti keitimų sąrašą",
 	"Quit mpv": "Išeiti iš mpv",
 	"Update": "Atnaujinimas",
-	"check for a new version of ESH and install it": "patikrinti, ar yra nauja ESH versija, ir ją įdiegti"
+	"check for a new version of ESH and install it": "patikrinti, ar yra nauja ESH versija, ir ją įdiegti",
+	"Missing programs": "Trūkstamos programos",
+	"Install missing programs": "Įdiegti trūkstamas programas",
+	"opens a terminal window that asks for each one": "atveria terminalo langą, kuris klausia dėl kiekvienos",
+	"No terminal window could be opened. Run the commands above yourself.": "Nepavyko atverti terminalo lango. Įvykdykite aukščiau esančias komandas patys."
 }

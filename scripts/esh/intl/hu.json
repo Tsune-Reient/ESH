@@ -638,5 +638,9 @@
 	"Open changelog": "Változásnapló megnyitása",
 	"Quit mpv": "Kilépés az mpv-ből",
 	"Update": "Frissítés",
-	"check for a new version of ESH and install it": "az ESH új verziójának keresése és telepítése"
+	"check for a new version of ESH and install it": "az ESH új verziójának keresése és telepítése",
+	"Missing programs": "Hiányzó programok",
+	"Install missing programs": "Hiányzó programok telepítése",
+	"opens a terminal window that asks for each one": "terminálablakot nyit, amely mindegyikre rákérdez",
+	"No terminal window could be opened. Run the commands above yourself.": "Nem sikerült terminálablakot nyitni. Futtasd magad a fenti parancsokat."
 }

@@ -638,5 +638,9 @@
 	"Open changelog": "Mở nhật ký thay đổi",
 	"Quit mpv": "Thoát mpv",
 	"Update": "Cập nhật",
-	"check for a new version of ESH and install it": "kiểm tra phiên bản ESH mới và cài đặt"
+	"check for a new version of ESH and install it": "kiểm tra phiên bản ESH mới và cài đặt",
+	"Missing programs": "Chương trình còn thiếu",
+	"Install missing programs": "Cài các chương trình còn thiếu",
+	"opens a terminal window that asks for each one": "mở cửa sổ terminal và hỏi từng chương trình",
+	"No terminal window could be opened. Run the commands above yourself.": "Không thể mở cửa sổ terminal. Hãy tự chạy các lệnh ở trên."
 }

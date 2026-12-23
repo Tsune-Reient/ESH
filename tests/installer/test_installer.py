@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 import unittest.mock
 
@@ -214,6 +215,19 @@ class PowerShellTests(InstallTests, unittest.TestCase):
         self.assertEqual(read(log), "install Gyan.FFmpeg\n", out)
         self.assertIn("This command failed: winget install Gyan.FFmpeg", out)
 
+    def test_registered_mpv(self):
+        folder = os.path.join(self.dir, "any where")
+        os.makedirs(folder)
+        exe = os.path.join(folder, "mpv.exe")
+        open(exe, "w").close()
+        for key, value in (("App Paths", exe), ("shell", '"%s" "%%1"' % exe)):
+            with self.subTest(key):               # (a pretend registry; the other key has the bare "mpv.exe" of --register)
+                script = ("function Get-ItemProperty($LiteralPath) { [pscustomobject]@{ '(default)' = "
+                          "$(if ($LiteralPath -like 'HKCU:*%s*') { '%s' } else { 'mpv.exe -- \"%%L\"' }) } }; & '%s'" % (key, value, PWSH))
+                p = subprocess.run(["pwsh", "-NoProfile", "-Command", script], env=self.environment(), input="1\nn\n",
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", timeout=120)
+                self.assertIn("new folder next to " + exe, p.stdout)
+
     def test_portable_mpv(self):
         os.makedirs(os.path.join(self.home, "mpv"))      # (the standard folder: it must not win by itself)
         for name, typed in (("by exe", "mpv.exe"), ("by folder", "")):
@@ -227,6 +241,71 @@ class PowerShellTests(InstallTests, unittest.TestCase):
                 self.assertIn("ignores your settings in " + os.path.join(self.home, "mpv"), out)
                 self.assertTrue(os.path.isfile(os.path.join(folder, "portable_config", "script-opts", "esh.conf")), out)
         self.assertEqual(os.listdir(os.path.join(self.home, "mpv")), [])
+
+
+@unittest.skipUnless(shutil.which("lua") and shutil.which("bash"), "lua or bash not installed")
+class MenuTests(unittest.TestCase):
+    """The Update page of the menu, with a pretend mpv, curl and terminal."""
+
+    LUA = r"""
+local root, version = arg[1], arg[2]
+local function process(args) return args end
+local mp = {command_native_async = function(args, done)
+    local quoted = {}
+    for i, a in ipairs(args) do quoted[i] = "'" .. a:gsub("'", "'\\''") .. "'" end
+    local pipe = io.popen(table.concat(quoted, " ") .. " 2>/dev/null; printf '\nstatus=%s' $?")
+    local out = pipe:read("*a"); pipe:close()
+    local body, status = out:match("^(.*)\nstatus=(%d+)$")
+    done(true, {stdout = body, stderr = "", status = tonumber(status)})
+end}
+local shared = {mp = mp, options = {ui_language = "en"}, state = {}, read = function() return version end,
+    feature = {tr = function(s) return s end, trf = string.format}, sys = {windows = false, process = process},
+    trim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end, curl_failure = function() return "curl" end}
+assert(loadfile(root .. "/scripts/esh/modules/update.lua"))(shared)
+local function rows() return shared.feature.update.rows(function() end, function() return true end) end
+local function run(id) for _, r in ipairs(rows()) do if r.id == id then r.run(); return end end; error("no row " .. id) end
+run("update_check")
+for _, r in ipairs(rows()) do print(r.text) end
+run("update_programs_install")
+for _, r in ipairs(rows()) do if r.id == "update_status" then print(r.text) end end
+"""
+
+    def test_missing_programs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tools = os.path.join(folder, "bin")
+            log = os.path.join(folder, "log")
+            os.makedirs(tools)
+            for tool in ("bash", "sh", "uname", "mktemp", "dirname", "cat", "sed", "head", "rm", "id", "tr", "chmod", "cp", "awk"):
+                os.symlink(shutil.which(tool), os.path.join(tools, tool))
+            commit = "a" * 40
+            for name, text in (
+                    ("pacman", "exit 1"),
+                    ("curl", 'while [ $# -gt 0 ]; do case "$1" in -o) out="$2" ;; http*) url="$1" ;; esac; shift; done\n'
+                             'case "$url" in */%s/installer/install-linux-macos.sh) cp "%s" "$out" ;; '
+                             '*) printf "%s\\n200 %%s" "$url" ;; esac' % (commit, BASH, commit)),
+                    ("term", '[ "$1" = -e ] && cat "$2" > "%s.new" && cp "%s.new" "%s"' % (log, log, log))):
+                with open(os.path.join(tools, name), "w") as f:
+                    f.write("#!%s\n%s\n" % (shutil.which("bash"), text))
+                os.chmod(os.path.join(tools, name), 0o755)
+            lua = os.path.join(folder, "t.lua")
+            with open(lua, "w") as f:
+                f.write(self.LUA)
+            version = "commit=%s\nrepo=https://github.com/o/r\nref=main\n" % commit
+
+            def run(**env):
+                return subprocess.run([shutil.which("lua"), lua, ROOT, version], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                      encoding="utf-8", timeout=60, start_new_session=True,
+                                      env={"PATH": tools, "HOME": folder, "TMPDIR": folder, **env}).stdout
+            out = run(TERMINAL="term")
+            self.assertIn("Up to date.", out)
+            self.assertIn("ffmpeg + ffprobe (missing, optional)\n    install: sudo pacman -S ffmpeg\n", out)
+            self.assertIn("Install missing programs", out)
+            for _ in range(50):                           # (the terminal is started and left alone)
+                if os.path.exists(log):
+                    break
+                time.sleep(0.1)
+            self.assertRegex(read(log), r"install\.sh --deps --repo https://github.com/o/r --ref a{40} --lang en\n")
+            self.assertIn("No terminal window could be opened.", run())
 
 
 if __name__ == "__main__":

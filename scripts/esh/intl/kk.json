@@ -638,5 +638,9 @@
 	"Open changelog": "Өзгерістер тізімін ашу",
 	"Quit mpv": "mpv-ден шығу",
 	"Update": "Жаңарту",
-	"check for a new version of ESH and install it": "ESH-тің жаңа нұсқасын тексеріп, орнату"
+	"check for a new version of ESH and install it": "ESH-тің жаңа нұсқасын тексеріп, орнату",
+	"Missing programs": "Жетіспейтін бағдарламалар",
+	"Install missing programs": "Жетіспейтін бағдарламаларды орнату",
+	"opens a terminal window that asks for each one": "әрқайсысы туралы сұрайтын терминал терезесін ашады",
+	"No terminal window could be opened. Run the commands above yourself.": "Терминал терезесін ашу мүмкін болмады. Жоғарыдағы пәрмендерді өзіңіз орындаңыз."
 }

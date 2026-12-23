@@ -638,5 +638,9 @@
 	"Open changelog": "Otevřít seznam změn",
 	"Quit mpv": "Ukončit mpv",
 	"Update": "Aktualizace",
-	"check for a new version of ESH and install it": "zkontrolovat novou verzi ESH a nainstalovat ji"
+	"check for a new version of ESH and install it": "zkontrolovat novou verzi ESH a nainstalovat ji",
+	"Missing programs": "Chybějící programy",
+	"Install missing programs": "Nainstalovat chybějící programy",
+	"opens a terminal window that asks for each one": "otevře okno terminálu, které se zeptá na každý",
+	"No terminal window could be opened. Run the commands above yourself.": "Okno terminálu se nepodařilo otevřít. Spusťte příkazy výše sami."
 }

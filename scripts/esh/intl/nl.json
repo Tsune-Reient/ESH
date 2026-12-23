@@ -638,5 +638,9 @@
 	"Open changelog": "Wijzigingslogboek openen",
 	"Quit mpv": "mpv afsluiten",
 	"Update": "Bijwerken",
-	"check for a new version of ESH and install it": "controleren op een nieuwe versie van ESH en die installeren"
+	"check for a new version of ESH and install it": "controleren op een nieuwe versie van ESH en die installeren",
+	"Missing programs": "Ontbrekende programma’s",
+	"Install missing programs": "Ontbrekende programma’s installeren",
+	"opens a terminal window that asks for each one": "opent een terminalvenster dat het voor elk programma vraagt",
+	"No terminal window could be opened. Run the commands above yourself.": "Er kon geen terminalvenster worden geopend. Voer de opdrachten hierboven zelf uit."
 }

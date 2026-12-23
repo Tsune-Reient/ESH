@@ -638,5 +638,9 @@
 	"Open changelog": "打开更新日志",
 	"Quit mpv": "退出 mpv",
 	"Update": "更新",
-	"check for a new version of ESH and install it": "检查 ESH 的新版本并安装"
+	"check for a new version of ESH and install it": "检查 ESH 的新版本并安装",
+	"Missing programs": "缺少的程序",
+	"Install missing programs": "安装缺少的程序",
+	"opens a terminal window that asks for each one": "打开终端窗口并逐个询问",
+	"No terminal window could be opened. Run the commands above yourself.": "无法打开终端窗口。请自行运行上面的命令。"
 }

@@ -638,5 +638,9 @@
 	"Open changelog": "Avaa muutoshistoria",
 	"Quit mpv": "Sulje mpv",
 	"Update": "Päivitys",
-	"check for a new version of ESH and install it": "tarkista ESH:n uusi versio ja asenna se"
+	"check for a new version of ESH and install it": "tarkista ESH:n uusi versio ja asenna se",
+	"Missing programs": "Puuttuvat ohjelmat",
+	"Install missing programs": "Asenna puuttuvat ohjelmat",
+	"opens a terminal window that asks for each one": "avaa pääteikkunan, joka kysyy jokaisesta erikseen",
+	"No terminal window could be opened. Run the commands above yourself.": "Pääteikkunaa ei voitu avata. Suorita yllä olevat komennot itse."
 }

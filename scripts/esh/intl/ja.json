@@ -638,5 +638,9 @@
 	"Open changelog": "変更履歴を開く",
 	"Quit mpv": "mpv を終了",
 	"Update": "更新",
-	"check for a new version of ESH and install it": "ESH の新しいバージョンを確認してインストールする"
+	"check for a new version of ESH and install it": "ESH の新しいバージョンを確認してインストールする",
+	"Missing programs": "不足しているプログラム",
+	"Install missing programs": "不足しているプログラムをインストール",
+	"opens a terminal window that asks for each one": "ターミナルを開き、1 つずつ確認します",
+	"No terminal window could be opened. Run the commands above yourself.": "ターミナルを開けませんでした。上のコマンドをご自身で実行してください。"
 }

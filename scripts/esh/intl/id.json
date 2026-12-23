@@ -638,5 +638,9 @@
 	"Open changelog": "Buka catatan perubahan",
 	"Quit mpv": "Keluar dari mpv",
 	"Update": "Pembaruan",
-	"check for a new version of ESH and install it": "periksa versi ESH yang baru dan pasang"
+	"check for a new version of ESH and install it": "periksa versi ESH yang baru dan pasang",
+	"Missing programs": "Program yang belum ada",
+	"Install missing programs": "Pasang program yang belum ada",
+	"opens a terminal window that asks for each one": "membuka jendela terminal yang menanyakan satu per satu",
+	"No terminal window could be opened. Run the commands above yourself.": "Jendela terminal tidak dapat dibuka. Jalankan sendiri perintah di atas."
 }

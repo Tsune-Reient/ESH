@@ -638,5 +638,9 @@
 	"Open changelog": "Öppna ändringsloggen",
 	"Quit mpv": "Avsluta mpv",
 	"Update": "Uppdatering",
-	"check for a new version of ESH and install it": "sök efter en ny version av ESH och installera den"
+	"check for a new version of ESH and install it": "sök efter en ny version av ESH och installera den",
+	"Missing programs": "Program som saknas",
+	"Install missing programs": "Installera program som saknas",
+	"opens a terminal window that asks for each one": "öppnar ett terminalfönster som frågar för varje program",
+	"No terminal window could be opened. Run the commands above yourself.": "Inget terminalfönster kunde öppnas. Kör kommandona ovan själv."
 }

@@ -638,5 +638,9 @@
 	"Open changelog": "Deschide istoricul modificărilor",
 	"Quit mpv": "Ieși din mpv",
 	"Update": "Actualizare",
-	"check for a new version of ESH and install it": "caută o versiune nouă de ESH și o instalează"
+	"check for a new version of ESH and install it": "caută o versiune nouă de ESH și o instalează",
+	"Missing programs": "Programe lipsă",
+	"Install missing programs": "Instalează programele lipsă",
+	"opens a terminal window that asks for each one": "deschide o fereastră de terminal care întreabă pentru fiecare",
+	"No terminal window could be opened. Run the commands above yourself.": "Nu s-a putut deschide o fereastră de terminal. Rulați manual comenzile de mai sus."
 }
