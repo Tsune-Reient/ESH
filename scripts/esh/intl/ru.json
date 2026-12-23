@@ -638,5 +638,9 @@
 	"Open changelog": "Открыть список изменений",
 	"Quit mpv": "Выйти из mpv",
 	"Update": "Обновление",
-	"check for a new version of ESH and install it": "проверить новую версию ESH и установить её"
+	"check for a new version of ESH and install it": "проверить новую версию ESH и установить её",
+	"Missing programs": "Недостающие программы",
+	"Install missing programs": "Установить недостающие программы",
+	"opens a terminal window that asks for each one": "открывает окно терминала, которое спросит о каждой",
+	"No terminal window could be opened. Run the commands above yourself.": "Не удалось открыть окно терминала. Выполните команды выше самостоятельно."
 }

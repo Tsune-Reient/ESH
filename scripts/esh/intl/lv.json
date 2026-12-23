@@ -638,5 +638,9 @@
 	"Open changelog": "Atvērt izmaiņu sarakstu",
 	"Quit mpv": "Iziet no mpv",
 	"Update": "Atjaunināšana",
-	"check for a new version of ESH and install it": "pārbaudīt, vai ir jauna ESH versija, un to instalēt"
+	"check for a new version of ESH and install it": "pārbaudīt, vai ir jauna ESH versija, un to instalēt",
+	"Missing programs": "Trūkstošās programmas",
+	"Install missing programs": "Instalēt trūkstošās programmas",
+	"opens a terminal window that asks for each one": "atver termināļa logu, kas jautā par katru",
+	"No terminal window could be opened. Run the commands above yourself.": "Neizdevās atvērt termināļa logu. Izpildiet iepriekš redzamās komandas paši."
 }

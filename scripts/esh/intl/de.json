@@ -638,5 +638,9 @@
 	"Open changelog": "Änderungsprotokoll öffnen",
 	"Quit mpv": "mpv beenden",
 	"Update": "Aktualisierung",
-	"check for a new version of ESH and install it": "nach einer neuen Version von ESH suchen und sie installieren"
+	"check for a new version of ESH and install it": "nach einer neuen Version von ESH suchen und sie installieren",
+	"Missing programs": "Fehlende Programme",
+	"Install missing programs": "Fehlende Programme installieren",
+	"opens a terminal window that asks for each one": "öffnet ein Terminalfenster, das bei jedem nachfragt",
+	"No terminal window could be opened. Run the commands above yourself.": "Es konnte kein Terminalfenster geöffnet werden. Führe die Befehle oben selbst aus."
 }

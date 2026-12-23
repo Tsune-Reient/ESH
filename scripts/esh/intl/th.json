@@ -638,5 +638,9 @@
 	"Open changelog": "เปิดบันทึกการเปลี่ยนแปลง",
 	"Quit mpv": "ออกจาก mpv",
 	"Update": "อัปเดต",
-	"check for a new version of ESH and install it": "ตรวจหา ESH เวอร์ชันใหม่และติดตั้ง"
+	"check for a new version of ESH and install it": "ตรวจหา ESH เวอร์ชันใหม่และติดตั้ง",
+	"Missing programs": "โปรแกรมที่ขาดอยู่",
+	"Install missing programs": "ติดตั้งโปรแกรมที่ขาดอยู่",
+	"opens a terminal window that asks for each one": "เปิดหน้าต่างเทอร์มินัลที่จะถามทีละโปรแกรม",
+	"No terminal window could be opened. Run the commands above yourself.": "เปิดหน้าต่างเทอร์มินัลไม่ได้ โปรดเรียกใช้คำสั่งด้านบนด้วยตนเอง"
 }

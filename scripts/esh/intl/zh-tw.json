@@ -638,5 +638,9 @@
 	"Open changelog": "開啟更新記錄",
 	"Quit mpv": "結束 mpv",
 	"Update": "更新",
-	"check for a new version of ESH and install it": "檢查 ESH 的新版本並安裝"
+	"check for a new version of ESH and install it": "檢查 ESH 的新版本並安裝",
+	"Missing programs": "缺少的程式",
+	"Install missing programs": "安裝缺少的程式",
+	"opens a terminal window that asks for each one": "開啟終端機視窗並逐一詢問",
+	"No terminal window could be opened. Run the commands above yourself.": "無法開啟終端機視窗。請自行執行上方的命令。"
 }

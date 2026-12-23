@@ -659,6 +659,9 @@ local_c="$(esh_commit_in "$TARGET")"
 
 if [ -n "$local_c" ] && [ "$local_c" = "$remote" ] && [ -z "$FORCE" ] && [ -z "$OVERWRITE_CONF" ]; then
     ok "$(t "ESH is up to date (%s)." "$(short "$local_c")")"
+    say ""
+    report_dependencies
+    offer_dependencies
     exit 0
 fi
 

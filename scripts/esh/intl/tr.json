@@ -638,5 +638,9 @@
 	"Open changelog": "Değişiklik günlüğünü aç",
 	"Quit mpv": "mpv'den çık",
 	"Update": "Güncelleme",
-	"check for a new version of ESH and install it": "ESH'nin yeni sürümünü denetle ve kur"
+	"check for a new version of ESH and install it": "ESH'nin yeni sürümünü denetle ve kur",
+	"Missing programs": "Eksik programlar",
+	"Install missing programs": "Eksik programları kur",
+	"opens a terminal window that asks for each one": "her biri için soran bir terminal penceresi açar",
+	"No terminal window could be opened. Run the commands above yourself.": "Terminal penceresi açılamadı. Yukarıdaki komutları kendiniz çalıştırın."
 }

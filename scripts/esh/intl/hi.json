@@ -638,5 +638,9 @@
 	"Open changelog": "बदलावों की सूची खोलें",
 	"Quit mpv": "mpv बंद करें",
 	"Update": "अपडेट",
-	"check for a new version of ESH and install it": "ESH का नया संस्करण देखें और उसे इंस्टॉल करें"
+	"check for a new version of ESH and install it": "ESH का नया संस्करण देखें और उसे इंस्टॉल करें",
+	"Missing programs": "अनुपलब्ध प्रोग्राम",
+	"Install missing programs": "अनुपलब्ध प्रोग्राम इंस्टॉल करें",
+	"opens a terminal window that asks for each one": "टर्मिनल विंडो खोलता है जो हर एक के लिए पूछती है",
+	"No terminal window could be opened. Run the commands above yourself.": "टर्मिनल विंडो नहीं खुल सकी। ऊपर दी गई कमांड स्वयं चलाएँ।"
 }

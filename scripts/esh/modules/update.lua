@@ -19,6 +19,7 @@ local state = {
     tag = nil,       -- the release it belongs to (when following releases)
     busy = nil,      -- "check" or "update" while it runs
     message = nil, bad = false,
+    programs = nil,  -- what ESH can use and is missing: a list of {name, install}, from the installer
     finished = false, -- updated: scripts/esh holds a newer version than the one running
 }
 
@@ -59,6 +60,114 @@ local function curl_args(url, extra)
     return args
 end
 
+local function powershell_quote(text) return "'" .. (tostring(text):gsub("'", "''")) .. "'" end
+
+local function installer_url(info, ref)
+    local owner, name = github_parts(info.repo)
+    return ("%s/%s/%s/%s/installer/%s"):format(RAW_BASE, owner, name, ref,
+        sys.windows and "install-windows.ps1" or "install-linux-macos.sh")
+end
+
+local function powershell(command)
+    return {"powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-Command",
+        "$ErrorActionPreference='Stop'; "
+            .. "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; "
+            .. command}
+end
+
+-- Downloads the installer and runs it hidden, with the options of its system.
+local function installer_args(url, windows_options, unix_options)
+    if sys.windows then
+        return powershell("$s = (Invoke-WebRequest -UseBasicParsing -Uri " .. powershell_quote(url) .. ").Content; "
+            .. "if ($s -is [byte[]]) { $s = [Text.Encoding]::UTF8.GetString($s) }; $s = $s.TrimStart([char]0xFEFF); $ErrorActionPreference = 'Continue'; "
+            .. "& ([scriptblock]::Create($s)) " .. windows_options)
+    end
+    local script = 'set -e; f="$(mktemp)"; trap \'rm -f "$f"\' EXIT; curl -fsSL "$1" -o "$f"; shift; bash "$f" "$@"'
+    local args = {"/bin/bash", "-c", script, "esh-update", url}
+    for _, option in ipairs(unix_options) do args[#args + 1] = option end
+    return args
+end
+
+-- The missing programs in the installer's report: "  [!] NAME (missing, optional)  - NOTE", then "      install: COMMAND".
+-- nil when there is no report in the text.
+local function missing_programs(output)
+    local found, current, reported = {}, nil, false
+    for line in output:gmatch("[^\r\n]+") do
+        local mark, text = line:match("^  %[([%+!%?])%] (.*)$")
+        if mark then
+            reported = true
+            current = mark == "!" and {name = (text:gsub("  %- .*$", ""))} or nil
+            if current then found[#found + 1] = current end
+        elseif current and line:match("^      %S") then
+            current.install = trim(line)
+            current = nil
+        end
+    end
+    return reported and found or nil
+end
+
+-- Has the installer of the version in use look for the programs. (With "yes" it only reports.)
+local function check_programs(info, done)
+    if not github_parts(info.repo) then done(); return end
+    local args = installer_args(installer_url(info, info.commit),
+        "-Yes -Deps -Repo " .. powershell_quote(info.repo) .. " -Ref " .. info.commit .. " -Lang " .. powershell_quote(options.ui_language),
+        {"--yes", "--deps", "--repo", info.repo, "--ref", info.commit, "--lang", options.ui_language})
+    mp.command_native_async(sys.process(args), function(_, result)
+        -- (it ends with 1 when something required is missing; no answer: keep what is known)
+        state.programs = missing_programs(result and result.stdout or "") or state.programs
+        done()
+    end)
+end
+
+-- Opens a terminal window with the installer, which asks for each missing program (a password may be needed).
+local TERMINAL_SCRIPT = [[
+set -e
+url="$1"; shift
+d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
+curl -fsSL "$url" -o "$d/install.sh"
+{ echo '#!/bin/bash'
+  printf 'bash %q' "$d/install.sh"; printf ' %q' "$@"; echo
+  printf 'rm -rf %q\n' "$d"
+  echo 'echo; read -r -p "[Enter] "'
+} > "$d/run.command"
+chmod +x "$d/run.command"
+if [ "$(uname -s)" = Darwin ]; then open -a Terminal "$d/run.command"; trap - EXIT; exit 0; fi
+for t in "${TERMINAL:-}" xdg-terminal-exec x-terminal-emulator konsole gnome-terminal ptyxis kgx xfce4-terminal kitty foot alacritty wezterm ghostty xterm; do
+    [ -n "$t" ] && command -v "$t" >/dev/null 2>&1 || continue
+    case "${t##*/}" in
+        xdg-terminal-exec) set -- "$t" ;;
+        gnome-terminal|ptyxis|kgx) set -- "$t" -- ;;
+        xfce4-terminal) set -- "$t" -x ;;
+        *) set -- "$t" -e ;;
+    esac
+    trap - EXIT
+    "$@" "$d/run.command" </dev/null >/dev/null 2>&1 &
+    exit 0
+done
+exit 3
+]]
+
+local function install_programs(info, done)
+    local url = installer_url(info, info.commit)
+    local args
+    if sys.windows then
+        local command = "& (Join-Path $env:TEMP 'esh-installer.ps1') -Deps -Repo " .. powershell_quote(info.repo) .. " -Ref " .. info.commit
+            .. " -Lang " .. powershell_quote(options.ui_language) .. "; pause"
+        args = powershell("Invoke-WebRequest -UseBasicParsing -Uri " .. powershell_quote(url) .. " -OutFile (Join-Path $env:TEMP 'esh-installer.ps1'); "
+            .. "Start-Process powershell -ArgumentList " .. powershell_quote('-NoProfile -ExecutionPolicy Bypass -Command "' .. command .. '"'))
+    else
+        args = {"/bin/bash", "-c", TERMINAL_SCRIPT, "esh-programs", url, "--deps", "--repo", info.repo, "--ref", info.commit,
+            "--lang", options.ui_language}
+    end
+    mp.command_native_async(sys.process(args), function(success, result)
+        state.bad = not (success and result and result.status == 0)
+        if not state.bad then state.message = nil
+        elseif result and result.status == 3 then state.message = tr("No terminal window could be opened. Run the commands above yourself.")
+        else state.message = last_line(result and result.stderr) or tr("The installer failed.") end
+        done()
+    end)
+end
+
 -- Asks the repository for the newest release (or the newest commit of the --ref the installer was given).
 -- done() is called once, on the main thread.
 function update.check(done)
@@ -70,10 +179,9 @@ function update.check(done)
     state.busy = "check"
     local released = info.ref == "release"
     local function finish(commit, err)
-        state.busy = nil
         if commit then state.latest = commit
         else state.message, state.bad = err or tr("Could not ask the repository."), true end
-        done()
+        check_programs(info, function() state.busy = nil; done() end)
     end
     local owner, name = github_parts(info.repo)
     if owner then
@@ -131,47 +239,34 @@ function update.check(done)
     end
 end
 
-local function powershell_quote(text) return "'" .. (tostring(text):gsub("'", "''")) .. "'" end
-
 -- Runs the installer of the repository on this config folder, without asking anything. `merge`: add the new
 -- settings to esh.conf (the installer saves a backup first); otherwise esh.conf is left alone.
 function update.run(merge, done)
     if state.busy then return end
     local info = read_installed()
-    local owner, name = github_parts(info and info.repo)
-    if not owner then
+    if not github_parts(info and info.repo) then
         state.message, state.bad = tr("Updating from the menu needs a repository on GitHub. Run the installer yourself."), true
         done(); return
     end
     local config_dir = (mp.command_native({"expand-path", "~~/"}) or ""):gsub("[/\\]+$", "")
     if config_dir == "" then state.message, state.bad = tr("The installer failed."), true; done(); return end
-    local file = sys.windows and "install-windows.ps1" or "install-linux-macos.sh"
     local ref = info.ref ~= "release" and info.ref or nil
+    local unix_options = {"--yes", "--path", config_dir, "--repo", info.repo, "--lang", options.ui_language}
+    if ref then unix_options[#unix_options + 1] = "--ref"; unix_options[#unix_options + 1] = ref end
+    if not merge then unix_options[#unix_options + 1] = "--no-merge-config" end
     -- (the installer of the version being installed)
-    local url = ("%s/%s/%s/%s/installer/%s"):format(RAW_BASE, owner, name, ref or state.tag or "HEAD", file)
-    local args
-    if sys.windows then
-        local command = "$ErrorActionPreference='Stop'; "
-            .. "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; "
-            .. "$s = (Invoke-WebRequest -UseBasicParsing -Uri " .. powershell_quote(url) .. ").Content; "
-            .. "if ($s -is [byte[]]) { $s = [Text.Encoding]::UTF8.GetString($s) }; $s = $s.TrimStart([char]0xFEFF); $ErrorActionPreference = 'Continue'; "
-            .. "& ([scriptblock]::Create($s)) -Yes -Path " .. powershell_quote(config_dir) .. " -Repo " .. powershell_quote(info.repo)
+    local args = installer_args(installer_url(info, ref or state.tag or "HEAD"),
+        "-Yes -Path " .. powershell_quote(config_dir) .. " -Repo " .. powershell_quote(info.repo)
             .. " -Lang " .. powershell_quote(options.ui_language)
-            .. (ref and (" -Ref " .. powershell_quote(ref)) or "") .. (merge and "" or " -NoMergeConfig")
-        args = {"powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-Command", command}
-    else
-        local script = 'set -e; f="$(mktemp)"; trap \'rm -f "$f"\' EXIT; curl -fsSL "$1" -o "$f"; shift; bash "$f" "$@"'
-        args = {"/bin/bash", "-c", script, "esh-update", url, "--yes", "--path", config_dir, "--repo", info.repo,
-            "--lang", options.ui_language}
-        if ref then args[#args + 1] = "--ref"; args[#args + 1] = ref end
-        if not merge then args[#args + 1] = "--no-merge-config" end
-    end
+            .. (ref and (" -Ref " .. powershell_quote(ref)) or "") .. (merge and "" or " -NoMergeConfig"),
+        unix_options)
     state.busy, state.message, state.bad = "update", nil, false
     mp.command_native_async(sys.process(args), function(success, result)
         state.busy = nil
         local output = (result and result.stdout or "") .. "\n" .. (result and result.stderr or "")
         if success and result and result.status == 0 then
             state.installed = read_installed() or info
+            state.programs = missing_programs(output) or state.programs
             if state.installed.commit == info.commit then
                 state.message = tr("Up to date.")
             else
@@ -216,6 +311,14 @@ function update.rows(reopen, alive)
     elseif state.message then status = state.message
     elseif available then status = tr("An update is available.")
     elseif state.latest then status = tr("Up to date.") end
+    local programs = not state.busy and state.programs or {}
+    if #programs > 0 then
+        header("update_programs", tr("Missing programs") .. ":")
+        for i, program in ipairs(programs) do
+            header("update_program_" .. i, program.name)
+            if program.install then header("update_program_install_" .. i, "    " .. program.install) end
+        end
+    end
     if status then header("update_status", (state.bad and "! " or "") .. status) end
 
     if not state.busy and not state.finished then
@@ -230,6 +333,11 @@ function update.rows(reopen, alive)
             rows[#rows + 1] = {id = "update_keep", text = tr("Update ESH, leave esh.conf alone"),
                 run = function() update.run(false, function() refresh("update_quit") end); reopen("update_status") end}
         end
+    end
+    if #programs > 0 then
+        rows[#rows + 1] = {id = "update_programs_install", text = tr("Install missing programs"),
+            detail = tr("opens a terminal window that asks for each one"),
+            run = function() install_programs(info, function() refresh("update_programs_install") end) end}
     end
     if info.repo and info.repo ~= "" then
         rows[#rows + 1] = {id = "update_changelog", text = tr("Open changelog"), run = function()

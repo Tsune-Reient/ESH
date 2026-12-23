@@ -638,5 +638,9 @@
 	"Open changelog": "Άνοιγμα ιστορικού αλλαγών",
 	"Quit mpv": "Έξοδος από το mpv",
 	"Update": "Ενημέρωση",
-	"check for a new version of ESH and install it": "έλεγχος για νέα έκδοση του ESH και εγκατάστασή της"
+	"check for a new version of ESH and install it": "έλεγχος για νέα έκδοση του ESH και εγκατάστασή της",
+	"Missing programs": "Προγράμματα που λείπουν",
+	"Install missing programs": "Εγκατάσταση προγραμμάτων που λείπουν",
+	"opens a terminal window that asks for each one": "ανοίγει παράθυρο τερματικού που ρωτά για το καθένα",
+	"No terminal window could be opened. Run the commands above yourself.": "Δεν ήταν δυνατό να ανοίξει παράθυρο τερματικού. Εκτελέστε μόνοι σας τις παραπάνω εντολές."
 }

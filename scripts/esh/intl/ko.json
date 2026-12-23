@@ -638,5 +638,9 @@
 	"Open changelog": "변경 내역 열기",
 	"Quit mpv": "mpv 종료",
 	"Update": "업데이트",
-	"check for a new version of ESH and install it": "ESH 새 버전을 확인하고 설치합니다"
+	"check for a new version of ESH and install it": "ESH 새 버전을 확인하고 설치합니다",
+	"Missing programs": "없는 프로그램",
+	"Install missing programs": "없는 프로그램 설치",
+	"opens a terminal window that asks for each one": "하나씩 묻는 터미널 창을 엽니다",
+	"No terminal window could be opened. Run the commands above yourself.": "터미널 창을 열 수 없습니다. 위의 명령을 직접 실행하세요."
 }

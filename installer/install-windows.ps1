@@ -184,6 +184,14 @@ function Find-MpvExes {
         if ($p -and (Is-File $p)) { [void]$found.Add((Resolve-RealExe $p)) }
     }
     foreach ($c in @(Get-Command mpv.exe -All -ErrorAction SilentlyContinue)) { & $add $c.Source }
+    # Registered: "mpv --register", mpv-register.bat and mpv-install.bat write App Paths (for the person or for
+    # everyone); choosing mpv.exe under "Open with" writes the command.
+    foreach ($root in @('HKCU:\Software', 'HKLM:\Software')) {
+        foreach ($key in @('Microsoft\Windows\CurrentVersion\App Paths\mpv.exe', 'Classes\Applications\mpv.exe\shell\open\command')) {
+            try { $value = [string](Get-ItemProperty -LiteralPath "$root\$key" -ErrorAction Stop).'(default)' } catch { continue }
+            if ($value -match '^\s*"?([^"]*[\\/]mpv\.exe)') { & $add ([Environment]::ExpandEnvironmentVariables($Matches[1])) }
+        }
+    }
     foreach ($proc in @(Get-Process -Name mpv -ErrorAction SilentlyContinue)) { try { & $add $proc.Path } catch { } }
 
     $dirs = New-Object System.Collections.ArrayList
@@ -718,6 +726,9 @@ try {
 
     if ($localCommit -and $localCommit -eq $remote -and -not $Force -and -not $OverwriteConfig) {
         Ok (T 'ESH is up to date (%s).' (Short $localCommit))
+        Say ''
+        Report-Dependencies
+        Offer-Dependencies
         exit 0
     }
 
