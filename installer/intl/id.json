@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "menjaga fokus keyboard pada mpv setelah situs web terbuka",
 	"Something ESH needs is missing: install it first (see above).": "Ada yang diperlukan ESH tetapi belum ada: pasang dulu (lihat di atas).",
 	"The optional ones only matter for the feature named next to them.": "Yang opsional hanya penting untuk fitur yang tertulis di sampingnya.",
-	"Everything ESH can use is installed.": "Semua yang dapat dipakai ESH sudah terpasang."
+	"Everything ESH can use is installed.": "Semua yang dapat dipakai ESH sudah terpasang.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "mpv portabel atau folder lain: masukkan path mpv.exe atau folder tersebut",
+	"search again (start your mpv first and it will be found)": "cari lagi (jalankan mpv Anda dahulu agar ditemukan)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Setelah folder ini ada, mpv hanya membaca folder ini dan mengabaikan pengaturan Anda di %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Ganti %s dengan versi baru? Perubahan Anda pada file di dalamnya akan hilang.",
+	"Install ESH in this folder?": "Pasang ESH di folder ini?",
+	"Create this folder and install ESH in it?": "Buat folder ini dan pasang ESH di dalamnya?",
+	"Write the default settings to %s?": "Tulis pengaturan default ke %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Ganti pengaturan Anda di %s dengan default? File lama disimpan sebagai cadangan.",
+	"Nothing was changed.": "Tidak ada yang diubah.",
+	"Install %s now? This runs: %s": "Pasang %s sekarang? Perintah yang dijalankan: %s",
+	"This command failed: %s": "Perintah ini gagal: %s"
 }

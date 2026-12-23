@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "сайт ашылғаннан кейін пернетақта фокусын mpv-де сақтау",
 	"Something ESH needs is missing: install it first (see above).": "ESH-ке қажет нәрсе жоқ: алдымен соны орнатыңыз (жоғарыдан қараңыз).",
 	"The optional ones only matter for the feature named next to them.": "Міндетті еместері тек жанында аталған мүмкіндікке керек.",
-	"Everything ESH can use is installed.": "ESH қолдана алатынның бәрі орнатылған."
+	"Everything ESH can use is installed.": "ESH қолдана алатынның бәрі орнатылған.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "портативті mpv немесе басқа қалта: mpv.exe не қалта жолын енгізіңіз",
+	"search again (start your mpv first and it will be found)": "қайта іздеу (алдымен mpv-ді іске қосыңыз, сонда ол табылады)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Бұл қалта пайда болғанда, mpv тек соны оқиды және мына жердегі баптауларыңызды елемейді: %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "%s жаңа нұсқамен ауыстырылсын ба? Ондағы файлдарға енгізген өзгерістеріңіз жоғалады.",
+	"Install ESH in this folder?": "ESH осы қалтаға орнатылсын ба?",
+	"Create this folder and install ESH in it?": "Осы қалта жасалып, оған ESH орнатылсын ба?",
+	"Write the default settings to %s?": "Әдепкі баптаулар мына жерге жазылсын ба: %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Мына жердегі баптауларыңыз әдепкімен ауыстырылсын ба: %s? Ескі файл сақтық көшірме ретінде сақталады.",
+	"Nothing was changed.": "Ештеңе өзгертілген жоқ.",
+	"Install %s now? This runs: %s": "%s қазір орнатылсын ба? Орындалатын пәрмен: %s",
+	"This command failed: %s": "Бұл пәрмен орындалмады: %s"
 }

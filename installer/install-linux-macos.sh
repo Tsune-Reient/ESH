@@ -4,7 +4,8 @@
 #   Install / update:   ./install-linux-macos.sh
 #   Only check:         ./install-linux-macos.sh --check
 #
-# It finds your mpv config folder, downloads the newest ESH from the repository and copies it there.
+# It lists the mpv config folders it finds, lets you choose one, downloads the newest ESH from the repository
+# and copies it there. It asks before every step that changes, replaces or creates something of yours.
 # Run it again at any time to update. Your settings (script-opts/esh.conf) are never overwritten
 # unless you ask for it with --overwrite-config. When an update brings new settings, it offers to
 # append them (with their comments) to your esh.conf, after asking, leaving every value of yours alone.
@@ -12,13 +13,13 @@
 # Options:
 #   --path DIR          install into this mpv config folder (skips the detection)
 #   --check             only tell whether an update is available (exit code 10 = yes, 0 = no, 2 = not installed)
-#   -y, --yes           never ask; fails when the choice is ambiguous (use --path then)
+#   -y, --yes           never ask, and do every step except installing programs; fails when the choice is ambiguous (use --path then)
 #   --force             reinstall even when already up to date
 #   --overwrite-config  replace script-opts/esh.conf with the default one (the old one is saved as .bak)
 #   --no-merge-config   do not offer to add the new settings of an update to your esh.conf
 #   --no-backup         with --yes: do not make a backup of esh.conf before adding settings to it
 #   --lang CODE         language of the messages, e.g. de or pt-pt (default: the language of your system)
-#   --deps              only check the programs ESH can use and tell how to install the missing ones
+#   --deps              only check the programs ESH can use and offer to install the missing ones
 #   --repo URL          another repository (default: the one below, or $ESH_REPO)
 #   --ref NAME          a branch or tag instead of the latest release (or $ESH_REF), e.g. main
 #   --no-git            download a zip even when git is installed
@@ -69,8 +70,8 @@ done
 REPO_URL="${REPO_URL%/}"
 
 case "$(uname -s)" in
-    Darwin) PLATFORM=mac;   DATA_DIR="$HOME/Library/Application Support/esh-installer" ;;
-    Linux)  PLATFORM=linux; DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/esh-installer" ;;
+    Darwin) PLATFORM=mac ;;
+    Linux)  PLATFORM=linux ;;
     *)      die "This script is for Linux and macOS. On Windows use install-windows.bat." ;;
 esac
 
@@ -271,7 +272,7 @@ choose_target() {
         say "$(t "ESH is installed in %s" "${BOLD}$TARGET${RESET}")"
         [ -z "$YES" ] || return 0
         confirm "$(t "Update it there? (n: choose another folder)")" && return 0
-    elif [ "$n" -eq 1 ]; then
+    elif [ "$n" -eq 1 ] && [ -n "$YES" ]; then
         TARGET="${CAND_P[0]}"
         say "$(t "Found the mpv config folder: %s" "${BOLD}$TARGET${RESET}")"
         return 0
@@ -287,8 +288,15 @@ choose_target() {
         ITEM_P+=("${CAND_P[$i]}"); ITEM_L+=("$note")
         i=$((i + 1))
     done
-    say "$(t "Several mpv config folders found.") $(t "Where should ESH go?")"
+    say "$(t "Where should ESH go?")"
     pick_item
+}
+
+confirm_install() {                  # confirm_install TARGET   (asked before anything is downloaded or written)
+    if [ -e "$1/scripts/esh" ]; then
+        confirm "$(t "Replace %s with the new version? Changes you made to the files in it are lost." "$1/scripts/esh")"
+    elif [ -d "$1" ]; then confirm "$(t "Install ESH in this folder?")"
+    else confirm "$(t "Create this folder and install ESH in it?")"; fi
 }
 
 # ---- programs ESH can use ---------------------------------------------------------------------------
@@ -328,10 +336,10 @@ install_cmd() {                      # install_cmd KEY -> a command line, or a s
     esac
 }
 
-MISSING_REQUIRED=0; MISSING_OPTIONAL=0
+MISSING_REQUIRED=0; MISSING_OPTIONAL=0; DEP_L=(); DEP_C=()
 
 dep_line() {                         # dep_line STATE LABEL NOTE [INSTALL-KEY]   (STATE: ok / required / optional / unsure)
-    local state="$1" label="$2" note="$3" key="${4:-}" tag="[!]" colour="$YELLOW"
+    local state="$1" label="$2" name="$2" note="$3" key="${4:-}" tag="[!]" colour="$YELLOW"
     case "$state" in
         ok)       tag="[+]"; colour="$GREEN" ;;
         required) MISSING_REQUIRED=1; label="$label ($(t "missing"))" ;;
@@ -339,7 +347,30 @@ dep_line() {                         # dep_line STATE LABEL NOTE [INSTALL-KEY]  
         *)        tag="[?]" ;;
     esac
     printf '  %s%s%s %s%s%s\n' "$colour" "$tag" "$RESET" "$label" "$DIM" "  - $note$RESET"
-    if [ "$state" != ok ] && [ -n "$key" ]; then printf '      %s\n' "$(t "install: %s" "$(install_cmd "$key")")"; fi
+    if [ "$state" != ok ] && [ -n "$key" ]; then
+        printf '      %s\n' "$(t "install: %s" "$(install_cmd "$key")")"
+        DEP_L+=("$name"); DEP_C+=("$(install_cmd "$key")")
+    fi
+}
+
+# Asks for each missing program whether to install it. Not with --yes: that is also how the ESH menu updates,
+# where nobody could answer sudo.
+offer_dependencies() {
+    local i=0 cmd seen="|" ran=""
+    [ -z "$YES" ] && [ -n "$(pkg_manager)" ] || return 0
+    [ -t 0 ] || { : </dev/tty; } 2>/dev/null || return 0
+    while [ $i -lt ${#DEP_C[@]} ]; do
+        cmd="${DEP_C[$i]}"; i=$((i + 1))
+        case "$cmd" in *"("*) continue ;; esac              # (a note for the person, not a whole command)
+        case "$seen" in *"|$cmd|"*) continue ;; esac
+        seen="$seen$cmd|"
+        [ "$(id -u)" != 0 ] || cmd="${cmd#sudo }"
+        confirm "$(t "Install %s now? This runs: %s" "${DEP_L[$((i - 1))]}" "$cmd")" || continue
+        ran=1
+        # shellcheck disable=SC2086
+        if [ -t 0 ]; then $cmd; else $cmd </dev/tty; fi || warn "$(t "This command failed: %s" "$cmd")"
+    done
+    [ -z "$ran" ] || { hash -r; say ""; report_dependencies; }
 }
 
 python_cmd() { if have python3; then echo python3; elif have python; then echo python; fi; }
@@ -348,7 +379,7 @@ report_dependencies() {
     local ver maj min py needs aloud extras window
     needs="$(t "ESH needs mpv %s or newer" 0.41)"; aloud="$(t "reading a word aloud")"; window="$(t "the Subtitle browser window")"
     extras="$(t "embedded fonts, joining split sentences, more tracks in the Subtitle browser")"
-    MISSING_REQUIRED=0; MISSING_OPTIONAL=0
+    MISSING_REQUIRED=0; MISSING_OPTIONAL=0; DEP_L=(); DEP_C=()
     say "${BOLD}$(t "Programs ESH uses")${RESET}"
 
     if have mpv; then
@@ -482,18 +513,10 @@ SRC=""
 
 fetch_source() {                     # sets SRC to a folder holding scripts/ and script-opts/
     if use_git; then
-        mkdir -p "$DATA_DIR"
-        local repo="$DATA_DIR/repo"
+        local repo="$TMP/repo"
         say "$(t "Downloading ESH ...")"
-        if [ -d "$repo/.git" ] && git -C "$repo" remote set-url origin "$REPO_URL" 2>/dev/null \
-           && git -C "$repo" fetch -q --depth 1 origin "${REF:-HEAD}" 2>/dev/null \
-           && git -C "$repo" reset -q --hard FETCH_HEAD 2>/dev/null; then
-            git -C "$repo" clean -q -fdx 2>/dev/null
-        else
-            rm -rf "$repo"
-            if [ -n "$REF" ]; then git clone -q --depth 1 --branch "$REF" "$REPO_URL" "$repo" || die "$(t "Could not download %s" "$REPO_URL")"
-            else git clone -q --depth 1 "$REPO_URL" "$repo" || die "$(t "Could not download %s" "$REPO_URL")"; fi
-        fi
+        if [ -n "$REF" ]; then git clone -q --depth 1 --branch "$REF" "$REPO_URL" "$repo" || die "$(t "Could not download %s" "$REPO_URL")"
+        else git clone -q --depth 1 "$REPO_URL" "$repo" || die "$(t "Could not download %s" "$REPO_URL")"; fi
         SRC="$repo"
     else
         local url="${ESH_ZIP_URL:-}" parts top
@@ -533,9 +556,10 @@ install_files() {                    # install_files TARGET COMMIT
 
     local conf="$target/script-opts/esh.conf"
     if [ ! -e "$conf" ]; then
+        confirm "$(t "Write the default settings to %s?" "$conf")" || return 0
         cp "$SRC/script-opts/esh.conf" "$conf" || die "$(t "Cannot write to %s" "$conf")"
         say "$(t "Default settings written to %s" "$conf")"
-    elif [ -n "$OVERWRITE_CONF" ]; then
+    elif [ -n "$OVERWRITE_CONF" ] && confirm "$(t "Replace your settings in %s with the defaults? The old file is saved as a backup." "$conf")"; then
         backup="$conf.bak.$(date +%Y%m%d%H%M%S)"
         { cp -p "$conf" "$backup" && cp "$SRC/script-opts/esh.conf" "$conf"; } || die "$(t "Cannot write to %s" "$conf")"
         say "$(t "Settings reset to the defaults. The old file was saved as %s" "$backup")"
@@ -596,6 +620,7 @@ load_messages
 
 if [ -n "$DEPS_ONLY" ]; then
     report_dependencies
+    offer_dependencies
     exit $MISSING_REQUIRED
 fi
 
@@ -637,6 +662,7 @@ if [ -n "$local_c" ] && [ "$local_c" = "$remote" ] && [ -z "$FORCE" ] && [ -z "$
     exit 0
 fi
 
+confirm_install "$TARGET" || { say "$(t "Nothing was changed.")"; exit 0; }
 fetch_source
 install_files "$TARGET" "$remote"
 
@@ -644,6 +670,7 @@ if [ -z "$local_c" ] || [ "$local_c" = "$remote" ]; then ok "$(t "ESH %s install
 else ok "$(t "ESH updated: %s" "$(short "$local_c") -> $(short "$remote")")"; fi
 say ""
 report_dependencies
+offer_dependencies
 say ""
 say "$(t "Start mpv. A welcome window asks for your languages the first time; %s opens the settings." "${BOLD}Alt+m${RESET}")"
 say "$(t "To update later, run this installer again.")"

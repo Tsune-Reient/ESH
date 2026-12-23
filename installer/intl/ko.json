@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "웹사이트를 연 뒤 키보드 포커스를 mpv에 유지",
 	"Something ESH needs is missing: install it first (see above).": "ESH에 필요한 항목이 없습니다. 먼저 설치하세요(위 참조).",
 	"The optional ones only matter for the feature named next to them.": "선택 사항은 옆에 적힌 기능에만 필요합니다.",
-	"Everything ESH can use is installed.": "ESH가 사용할 수 있는 모든 항목이 설치되어 있습니다."
+	"Everything ESH can use is installed.": "ESH가 사용할 수 있는 모든 항목이 설치되어 있습니다.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "포터블 mpv 또는 다른 폴더: mpv.exe 또는 폴더의 경로 입력",
+	"search again (start your mpv first and it will be found)": "다시 찾기 (먼저 mpv를 실행하면 찾을 수 있습니다)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "이 폴더가 생기면 mpv는 이 폴더만 읽고 %s의 설정은 무시합니다.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "%s 항목을 새 버전으로 바꿀까요? 안의 파일을 직접 수정한 내용은 사라집니다.",
+	"Install ESH in this folder?": "이 폴더에 ESH를 설치할까요?",
+	"Create this folder and install ESH in it?": "이 폴더를 만들고 ESH를 설치할까요?",
+	"Write the default settings to %s?": "기본 설정을 %s에 쓸까요?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "%s의 설정을 기본값으로 바꿀까요? 이전 파일은 백업으로 저장됩니다.",
+	"Nothing was changed.": "아무것도 변경되지 않았습니다.",
+	"Install %s now? This runs: %s": "%s 항목을 지금 설치할까요? 실행할 명령: %s",
+	"This command failed: %s": "이 명령이 실패했습니다: %s"
 }

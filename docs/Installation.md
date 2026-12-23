@@ -6,13 +6,13 @@ How to install ESH, what else it needs for some features, and what happens the f
 
 The installers are on the Releases page: `install-windows.zip` (unpack it, both files stay together) and `install-linux-macos.sh` (their sources are in the `installer/` folder of the repository). They install the latest release, and do the same on every system:
 
-1. Find your mpv config folder.
+1. List the mpv config folders it finds and let you choose, or enter another one.
    - **Linux and macOS:** `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv` or `~/.config/mpv`, the old `~/.mpv`, and mpv from Flatpak or Snap.
-   - **Windows:** `%MPV_HOME%`, the standard `%APPDATA%\mpv`, and every `portable_config` folder next to an `mpv.exe` it can find (in PATH, a running mpv, Scoop, winget, Program Files, `C:\mpv`, Downloads and Desktop). An mpv.exe with a `portable_config` folder uses only that folder, so this is where ESH has to go for it.
-2. Ask you where to install when more than one exists (and when there are none, offer to create it). If ESH is already installed in exactly one of them, that one is offered for the update.
+   - **Windows:** `%MPV_HOME%`, the standard `%APPDATA%\mpv`, and every `portable_config` folder next to an `mpv.exe` it can find (in PATH, a running mpv, Scoop, winget, Program Files, `C:\mpv`, Downloads and Desktop). An mpv.exe with a `portable_config` folder uses only that folder, so this is where ESH has to go for it. A portable mpv can be anywhere and Windows does not know about it. If yours is not in the list, choose `c` and enter (or drop into the window) the path of `mpv.exe` or of its folder, or start mpv and choose `r` to search again. The installer warns you when a new `portable_config` folder would make mpv ignore your settings in `%APPDATA%\mpv`.
+2. Ask before every step that changes something of yours: creating the folder, installing ESH, replacing an installed `scripts/esh/` (your own changes to its files are lost), and writing, resetting or adding to `esh.conf`. If ESH is already installed in exactly one folder, that one is offered for the update.
 3. Download the latest release with `git` when it is installed, or as a zip from GitHub when not, and replace `scripts/esh/`.
 4. Leave `script-opts/esh.conf` and everything else of yours alone. Only a first install writes the default `esh.conf`.
-5. Check the programs ESH can use ([see below](#optional-programs)) and tell you which are missing and how to install them on your system. It never installs anything by itself.
+5. Check the programs ESH can use ([see below](#optional-programs)) and tell you which are missing and how to install them on your system. For each one it can install with your package manager (winget on Windows) or pip, it shows the command and asks whether to run it. With `-Yes` / `--yes` it only lists them and installs none.
 
 The messages are in the language of your system, in all the languages of the ESH menu (English when yours is not among them); `-Lang de` / `--lang de` chooses another one. The texts are in `installer/intl/<code>.json`: the installer reads them next to itself, or downloads the one file it needs from the repository.
 
@@ -45,13 +45,13 @@ Run the installer again whenever you want to update. It compares the installed v
 | Install or update | double-click `install-windows.bat` | `bash install-linux-macos.sh` |
 | Only check | `install-windows.bat -Check` | `bash install-linux-macos.sh --check` |
 | Choose the folder yourself | `-Path "D:\mpv\portable_config"` | `--path ~/.config/mpv` |
-| Never ask (scripts) | `-Yes` | `--yes` |
+| Never ask, do every step except installing programs (scripts need this, even with a folder given) | `-Yes` | `--yes` |
 | Reinstall | `-Force` | `--force` |
 | Reset `esh.conf` to the defaults (the old file is saved as `.bak`) | `-OverwriteConfig` | `--overwrite-config` |
 | Another repository, or a branch or tag instead of the latest release (`main`: the newest code) | `-Repo URL -Ref NAME` | `--repo URL --ref NAME` |
 | Use a zip even when git is installed | `-NoGit` | `--no-git` |
 | Language of the messages | `-Lang CODE` | `--lang CODE` |
-| Only check the programs ESH can use | `-Deps` | `--deps` |
+| Only check the programs ESH can use, and offer to install the missing ones | `-Deps` | `--deps` |
 | Skip the offer to add new settings to `esh.conf` | `-NoMergeConfig` | `--no-merge-config` |
 | With `-Yes`: no backup before adding settings | `-NoBackup` | `--no-backup` |
 

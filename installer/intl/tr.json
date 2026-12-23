@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "web sitesi açıldıktan sonra klavye odağını mpv’de tutma",
 	"Something ESH needs is missing: install it first (see above).": "ESH için gereken bir şey eksik: önce onu kurun (yukarıya bakın).",
 	"The optional ones only matter for the feature named next to them.": "İsteğe bağlı olanlar yalnızca yanlarında yazan özellik için gereklidir.",
-	"Everything ESH can use is installed.": "ESH’nin kullanabileceği her şey kurulu."
+	"Everything ESH can use is installed.": "ESH’nin kullanabileceği her şey kurulu.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "taşınabilir mpv veya başka bir klasör: mpv.exe dosyasının ya da klasörün yolunu girin",
+	"search again (start your mpv first and it will be found)": "yeniden ara (önce mpv uygulamanızı başlatın, bulunacaktır)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Bu klasör oluşunca mpv yalnızca onu okur ve şuradaki ayarlarınızı yok sayar: %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "%s yeni sürümle değiştirilsin mi? İçindeki dosyalarda yaptığınız değişiklikler kaybolur.",
+	"Install ESH in this folder?": "ESH bu klasöre kurulsun mu?",
+	"Create this folder and install ESH in it?": "Bu klasör oluşturulup içine ESH kurulsun mu?",
+	"Write the default settings to %s?": "Varsayılan ayarlar şuraya yazılsın mı: %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Şuradaki ayarlarınız varsayılanlarla değiştirilsin mi: %s? Eski dosya yedek olarak saklanır.",
+	"Nothing was changed.": "Hiçbir şey değiştirilmedi.",
+	"Install %s now? This runs: %s": "%s şimdi kurulsun mu? Çalıştırılacak komut: %s",
+	"This command failed: %s": "Bu komut başarısız oldu: %s"
 }

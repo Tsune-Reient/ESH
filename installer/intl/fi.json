@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "näppäimistön kohdistuksen pitäminen mpv:ssä verkkosivun avaamisen jälkeen",
 	"Something ESH needs is missing: install it first (see above).": "Jokin ESH:n tarvitsema puuttuu: asenna se ensin (katso yllä).",
 	"The optional ones only matter for the feature named next to them.": "Valinnaisia tarvitaan vain niiden vieressä mainittuun toimintoon.",
-	"Everything ESH can use is installed.": "Kaikki, mitä ESH voi käyttää, on asennettu."
+	"Everything ESH can use is installed.": "Kaikki, mitä ESH voi käyttää, on asennettu.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "siirrettävä mpv tai muu kansio: anna mpv.exe-tiedoston tai kansion polku",
+	"search again (start your mpv first and it will be found)": "etsi uudelleen (käynnistä ensin mpv, niin se löytyy)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Kun tämä kansio on olemassa, mpv lukee vain sitä eikä huomioi asetuksiasi kohteessa %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Korvataanko %s uudella versiolla? Sen tiedostoihin tekemäsi muutokset menetetään.",
+	"Install ESH in this folder?": "Asennetaanko ESH tähän kansioon?",
+	"Create this folder and install ESH in it?": "Luodaanko tämä kansio ja asennetaanko ESH siihen?",
+	"Write the default settings to %s?": "Kirjoitetaanko oletusasetukset tiedostoon %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Korvataanko asetuksesi tiedostossa %s oletuksilla? Vanha tiedosto tallennetaan varmuuskopiona.",
+	"Nothing was changed.": "Mitään ei muutettu.",
+	"Install %s now? This runs: %s": "Asennetaanko %s nyt? Suoritetaan: %s",
+	"This command failed: %s": "Tämä komento epäonnistui: %s"
 }

@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "de toetsenbordfocus op mpv houden nadat een website is geopend",
 	"Something ESH needs is missing: install it first (see above).": "Er ontbreekt iets dat ESH nodig heeft: installeer dat eerst (zie hierboven).",
 	"The optional ones only matter for the feature named next to them.": "De optionele zijn alleen nodig voor de functie die ernaast staat.",
-	"Everything ESH can use is installed.": "Alles wat ESH kan gebruiken is geïnstalleerd."
+	"Everything ESH can use is installed.": "Alles wat ESH kan gebruiken is geïnstalleerd.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "draagbare mpv of een andere map: voer het pad van mpv.exe of van de map in",
+	"search again (start your mpv first and it will be found)": "opnieuw zoeken (start eerst je mpv, dan wordt hij gevonden)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Zodra deze map bestaat, leest mpv alleen die en negeert het je instellingen in %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "%s vervangen door de nieuwe versie? Je wijzigingen in de bestanden daarin gaan verloren.",
+	"Install ESH in this folder?": "ESH in deze map installeren?",
+	"Create this folder and install ESH in it?": "Deze map maken en ESH erin installeren?",
+	"Write the default settings to %s?": "De standaardinstellingen naar %s schrijven?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Je instellingen in %s vervangen door de standaardwaarden? Het oude bestand wordt als back-up bewaard.",
+	"Nothing was changed.": "Er is niets gewijzigd.",
+	"Install %s now? This runs: %s": "%s nu installeren? Dit wordt uitgevoerd: %s",
+	"This command failed: %s": "Deze opdracht is mislukt: %s"
 }

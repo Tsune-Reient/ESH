@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "запазване на фокуса на клавиатурата върху mpv след отваряне на уебсайт",
 	"Something ESH needs is missing: install it first (see above).": "Липсва нещо необходимо за ESH: първо го инсталирайте (вижте по-горе).",
 	"The optional ones only matter for the feature named next to them.": "Програмите по избор са нужни само за функцията, посочена до тях.",
-	"Everything ESH can use is installed.": "Всичко, което ESH може да използва, е инсталирано."
+	"Everything ESH can use is installed.": "Всичко, което ESH може да използва, е инсталирано.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "преносим mpv или друга папка: въведете пътя до mpv.exe или до папката",
+	"search again (start your mpv first and it will be found)": "ново търсене (първо стартирайте mpv и той ще бъде намерен)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Щом тази папка съществува, mpv чете само нея и пренебрегва настройките ви в %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Да се замени ли %s с новата версия? Вашите промени във файловете там ще се загубят.",
+	"Install ESH in this folder?": "Да се инсталира ли ESH в тази папка?",
+	"Create this folder and install ESH in it?": "Да се създаде ли тази папка и ESH да се инсталира в нея?",
+	"Write the default settings to %s?": "Да се запишат ли стандартните настройки в %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Да се заменят ли настройките ви в %s със стандартните? Старият файл се запазва като резервно копие.",
+	"Nothing was changed.": "Нищо не е променено.",
+	"Install %s now? This runs: %s": "Да се инсталира ли %s сега? Ще се изпълни: %s",
+	"This command failed: %s": "Тази команда е неуспешна: %s"
 }

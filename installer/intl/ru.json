@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "сохранение фокуса клавиатуры на mpv после открытия сайта",
 	"Something ESH needs is missing: install it first (see above).": "Не хватает того, что нужно ESH: сначала установите это (см. выше).",
 	"The optional ones only matter for the feature named next to them.": "Необязательные программы нужны только для функции, указанной рядом.",
-	"Everything ESH can use is installed.": "Всё, что может использовать ESH, установлено."
+	"Everything ESH can use is installed.": "Всё, что может использовать ESH, установлено.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "портативный mpv или другая папка: введите путь к mpv.exe или к папке",
+	"search again (start your mpv first and it will be found)": "искать снова (сначала запустите mpv, и он будет найден)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Когда эта папка появится, mpv будет читать только её и не учитывать ваши настройки в %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Заменить %s новой версией? Ваши изменения в файлах этой папки будут потеряны.",
+	"Install ESH in this folder?": "Установить ESH в эту папку?",
+	"Create this folder and install ESH in it?": "Создать эту папку и установить в неё ESH?",
+	"Write the default settings to %s?": "Записать настройки по умолчанию в %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Заменить ваши настройки в %s настройками по умолчанию? Старый файл сохранится как резервная копия.",
+	"Nothing was changed.": "Ничего не изменено.",
+	"Install %s now? This runs: %s": "Установить %s сейчас? Будет выполнено: %s",
+	"This command failed: %s": "Эта команда не выполнена: %s"
 }

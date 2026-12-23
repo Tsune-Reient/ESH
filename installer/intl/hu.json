@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "a billentyűzetfókusz az mpv-n tartása webhely megnyitása után",
 	"Something ESH needs is missing: install it first (see above).": "Hiányzik valami, amire az ESH-nak szüksége van: előbb telepítsd (lásd fent).",
 	"The optional ones only matter for the feature named next to them.": "A nem kötelezők csak a mellettük megnevezett funkcióhoz kellenek.",
-	"Everything ESH can use is installed.": "Minden telepítve van, amit az ESH használni tud."
+	"Everything ESH can use is installed.": "Minden telepítve van, amit az ESH használni tud.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "hordozható mpv vagy másik mappa: add meg az mpv.exe vagy a mappa útvonalát",
+	"search again (start your mpv first and it will be found)": "keresés újra (előbb indítsd el az mpv-t, és meglesz)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Ha ez a mappa létezik, az mpv csak ezt olvassa, és figyelmen kívül hagyja az itteni beállításaidat: %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Lecseréled az új verzióra ezt: %s? A benne lévő fájlokon végzett módosításaid elvesznek.",
+	"Install ESH in this folder?": "Telepíted az ESH-t ebbe a mappába?",
+	"Create this folder and install ESH in it?": "Létrehozod ezt a mappát, és telepíted bele az ESH-t?",
+	"Write the default settings to %s?": "Kiírod az alapértelmezett beállításokat ide: %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Lecseréled az alapértelmezettekre az itteni beállításaidat: %s? A régi fájl biztonsági másolatként megmarad.",
+	"Nothing was changed.": "Semmi sem változott.",
+	"Install %s now? This runs: %s": "Telepíted most ezt: %s? A futtatandó parancs: %s",
+	"This command failed: %s": "Ez a parancs nem sikerült: %s"
 }

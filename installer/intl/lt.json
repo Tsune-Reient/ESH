@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "klaviatūros fokuso išlaikymas mpv lange atvėrus svetainę",
 	"Something ESH needs is missing: install it first (see above).": "Trūksta to, ko reikia ESH: pirmiausia tai įdiekite (žr. aukščiau).",
 	"The optional ones only matter for the feature named next to them.": "Nebūtinos programos reikalingos tik šalia nurodytai funkcijai.",
-	"Everything ESH can use is installed.": "Įdiegta viskas, ką ESH gali naudoti."
+	"Everything ESH can use is installed.": "Įdiegta viskas, ką ESH gali naudoti.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "perkeliamas mpv arba kitas aplankas: įveskite mpv.exe arba aplanko kelią",
+	"search again (start your mpv first and it will be found)": "ieškoti dar kartą (pirma paleiskite mpv ir jis bus rastas)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Kai šis aplankas atsiras, mpv skaitys tik jį ir nepaisys jūsų nustatymų čia: %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Pakeisti %s nauja versija? Jūsų pakeitimai jo failuose bus prarasti.",
+	"Install ESH in this folder?": "Įdiegti ESH į šį aplanką?",
+	"Create this folder and install ESH in it?": "Sukurti šį aplanką ir įdiegti į jį ESH?",
+	"Write the default settings to %s?": "Įrašyti numatytuosius nustatymus į %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Pakeisti jūsų nustatymus faile %s numatytaisiais? Senas failas išsaugomas kaip atsarginė kopija.",
+	"Nothing was changed.": "Niekas nepakeista.",
+	"Install %s now? This runs: %s": "Įdiegti %s dabar? Bus vykdoma: %s",
+	"This command failed: %s": "Ši komanda nepavyko: %s"
 }
