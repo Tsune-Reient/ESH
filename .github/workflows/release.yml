@@ -1,5 +1,6 @@
-# Publishes a GitHub release whenever the script, the settings file or the installers change on main.
-# The tag is v<VERSION>.<n>: VERSION is the file of that name, n counts up by itself.
+# Tests every change of the script, the settings file or the installers on main, and publishes a GitHub release
+# only when the VERSION file holds a new version (1.2.3, released as v1.2.3). People are told about an update
+# only when there is a release, so raise VERSION when a change is worth one.
 name: Release
 
 on:
@@ -33,20 +34,36 @@ jobs:
           python3 -m unittest discover -v -s tests/installer
           python3 -m unittest discover -v -s tests/subtitle_browser
 
+      - name: Is VERSION new?
+        id: version
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || { echo "::error::VERSION must look like 1.2.3, not '$version'"; exit 1; }
+          tag="v$version"
+          previous="$(git tag --list "v*" --sort=-version:refname | head -n 1)"
+          if [ -n "$(git tag --list "$tag")" ]; then
+            echo "::notice::$tag is already released: nothing to publish"
+            exit 0
+          fi
+          if [ "$(printf '%s\n' "$tag" "$previous" | sort -V | tail -n 1)" != "$tag" ]; then
+            echo "::error::VERSION ($version) is older than the last release ($previous)"
+            exit 1
+          fi
+          { echo "tag=$tag"; echo "previous=$previous"; } >> "$GITHUB_OUTPUT"
+
       - name: Pack
+        if: steps.version.outputs.tag
         run: |
           git archive --format=zip -o "$RUNNER_TEMP/ESH.zip" HEAD scripts script-opts
           zip -j "$RUNNER_TEMP/install-windows.zip" installer/install-windows.bat installer/install-windows.ps1
 
       - name: Publish
+        if: steps.version.outputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
+          tag: ${{ steps.version.outputs.tag }}
+          previous: ${{ steps.version.outputs.previous }}
         run: |
-          base="$(tr -d '[:space:]' < VERSION)"
-          previous="$(git tag --list "v*" --sort=-version:refname | head -n 1)"
-          last="$(git tag --list "v$base.*" --sort=-version:refname | head -n 1)"
-          if [ -n "$last" ]; then tag="v$base.$(( ${last##*.} + 1 ))"; else tag="v$base.0"; fi
-
           notes="$RUNNER_TEMP/notes.md"
           {
             echo "**Install or update:** download the installer for your system and run it."
