@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "ウェブサイトを開いた後もキーボードフォーカスを mpv に保つ",
 	"Something ESH needs is missing: install it first (see above).": "ESH に必要なものがありません。先にインストールしてください（上を参照）。",
 	"The optional ones only matter for the feature named next to them.": "任意のものは、横に書かれた機能にだけ必要です。",
-	"Everything ESH can use is installed.": "ESH が使えるものはすべてインストールされています。"
+	"Everything ESH can use is installed.": "ESH が使えるものはすべてインストールされています。",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "ポータブル版 mpv または別のフォルダー: mpv.exe かフォルダーのパスを入力",
+	"search again (start your mpv first and it will be found)": "もう一度探す（先に mpv を起動しておくと見つかります）",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "このフォルダーができると、mpv はここだけを読み込み、%s の設定を無視します。",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "%s を新しいバージョンに置き換えますか？中のファイルに加えた変更は失われます。",
+	"Install ESH in this folder?": "このフォルダーに ESH をインストールしますか？",
+	"Create this folder and install ESH in it?": "このフォルダーを作成して ESH をインストールしますか？",
+	"Write the default settings to %s?": "既定の設定を %s に書き込みますか？",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "%s の設定を既定値に置き換えますか？古いファイルはバックアップとして保存されます。",
+	"Nothing was changed.": "何も変更されませんでした。",
+	"Install %s now? This runs: %s": "%s を今すぐインストールしますか？実行するコマンド: %s",
+	"This command failed: %s": "このコマンドは失敗しました: %s"
 }

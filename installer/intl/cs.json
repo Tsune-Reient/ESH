@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "udržení fokusu klávesnice na mpv po otevření webu",
 	"Something ESH needs is missing: install it first (see above).": "Chybí něco, co ESH potřebuje: nejdřív to nainstalujte (viz výše).",
 	"The optional ones only matter for the feature named next to them.": "Volitelné programy jsou potřeba jen pro funkci uvedenou vedle nich.",
-	"Everything ESH can use is installed.": "Vše, co ESH dokáže využít, je nainstalováno."
+	"Everything ESH can use is installed.": "Vše, co ESH dokáže využít, je nainstalováno.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "přenosné mpv nebo jiná složka: zadejte cestu k mpv.exe nebo ke složce",
+	"search again (start your mpv first and it will be found)": "hledat znovu (nejprve spusťte mpv a bude nalezeno)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Jakmile tato složka existuje, mpv čte jen ji a ignoruje vaše nastavení v %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Nahradit %s novou verzí? Vaše změny souborů v této složce budou ztraceny.",
+	"Install ESH in this folder?": "Nainstalovat ESH do této složky?",
+	"Create this folder and install ESH in it?": "Vytvořit tuto složku a nainstalovat do ní ESH?",
+	"Write the default settings to %s?": "Zapsat výchozí nastavení do %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Nahradit vaše nastavení v %s výchozím? Starý soubor se uloží jako záloha.",
+	"Nothing was changed.": "Nic nebylo změněno.",
+	"Install %s now? This runs: %s": "Nainstalovat %s nyní? Spustí se: %s",
+	"This command failed: %s": "Tento příkaz selhal: %s"
 }

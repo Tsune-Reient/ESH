@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "διατήρηση της εστίασης πληκτρολογίου στο mpv μετά το άνοιγμα ιστοτόπου",
 	"Something ESH needs is missing: install it first (see above).": "Λείπει κάτι που χρειάζεται το ESH: εγκαταστήστε το πρώτα (δείτε παραπάνω).",
 	"The optional ones only matter for the feature named next to them.": "Τα προαιρετικά χρειάζονται μόνο για τη λειτουργία που αναφέρεται δίπλα τους.",
-	"Everything ESH can use is installed.": "Όλα όσα μπορεί να χρησιμοποιήσει το ESH είναι εγκατεστημένα."
+	"Everything ESH can use is installed.": "Όλα όσα μπορεί να χρησιμοποιήσει το ESH είναι εγκατεστημένα.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "φορητό mpv ή άλλος φάκελος: δώστε τη διαδρομή του mpv.exe ή του φακέλου",
+	"search again (start your mpv first and it will be found)": "νέα αναζήτηση (ξεκινήστε πρώτα το mpv και θα βρεθεί)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Μόλις υπάρξει αυτός ο φάκελος, το mpv διαβάζει μόνο αυτόν και αγνοεί τις ρυθμίσεις σας στο %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Να αντικατασταθεί το %s με τη νέα έκδοση; Οι αλλαγές σας στα αρχεία του θα χαθούν.",
+	"Install ESH in this folder?": "Να εγκατασταθεί το ESH σε αυτόν τον φάκελο;",
+	"Create this folder and install ESH in it?": "Να δημιουργηθεί αυτός ο φάκελος και να εγκατασταθεί εκεί το ESH;",
+	"Write the default settings to %s?": "Να γραφτούν οι προεπιλεγμένες ρυθμίσεις στο %s;",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Να αντικατασταθούν οι ρυθμίσεις σας στο %s με τις προεπιλεγμένες; Το παλιό αρχείο αποθηκεύεται ως αντίγραφο ασφαλείας.",
+	"Nothing was changed.": "Δεν άλλαξε τίποτα.",
+	"Install %s now? This runs: %s": "Να εγκατασταθεί τώρα: %s; Θα εκτελεστεί: %s",
+	"This command failed: %s": "Αυτή η εντολή απέτυχε: %s"
 }

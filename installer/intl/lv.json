@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "tastatūras fokusa saglabāšana mpv logā pēc vietnes atvēršanas",
 	"Something ESH needs is missing: install it first (see above).": "Trūkst kaut kā, kas ESH vajadzīgs: vispirms to instalējiet (skat. iepriekš).",
 	"The optional ones only matter for the feature named next to them.": "Neobligātās programmas vajadzīgas tikai blakus minētajai funkcijai.",
-	"Everything ESH can use is installed.": "Viss, ko ESH var izmantot, ir instalēts."
+	"Everything ESH can use is installed.": "Viss, ko ESH var izmantot, ir instalēts.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "pārnēsājams mpv vai cita mape: ievadiet mpv.exe vai mapes ceļu",
+	"search again (start your mpv first and it will be found)": "meklēt vēlreiz (vispirms palaidiet mpv, un tas tiks atrasts)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Kad šī mape pastāvēs, mpv lasīs tikai to un neņems vērā jūsu iestatījumus šeit: %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Aizstāt %s ar jauno versiju? Jūsu izmaiņas tās failos tiks zaudētas.",
+	"Install ESH in this folder?": "Instalēt ESH šajā mapē?",
+	"Create this folder and install ESH in it?": "Izveidot šo mapi un instalēt tajā ESH?",
+	"Write the default settings to %s?": "Ierakstīt noklusējuma iestatījumus failā %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Aizstāt jūsu iestatījumus failā %s ar noklusējuma iestatījumiem? Vecais fails tiek saglabāts kā dublējums.",
+	"Nothing was changed.": "Nekas netika mainīts.",
+	"Install %s now? This runs: %s": "Instalēt %s tagad? Tiks izpildīts: %s",
+	"This command failed: %s": "Šī komanda neizdevās: %s"
 }

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 BASH = os.path.join(ROOT, "installer", "install-linux-macos.sh")
@@ -63,10 +64,12 @@ class InstallTests:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "t")
 
+    def environment(self, lang="en_US.UTF-8"):
+        return {"HOME": self.home, "PATH": os.environ["PATH"], "LANG": lang, "ESH_REPO": self.repo, "TERM": "dumb",
+                "LOCALAPPDATA": self.home, "APPDATA": self.home, "POWERSHELL_TELEMETRY_OPTOUT": "1"}
+
     def run_installer(self, *args, lang="en_US.UTF-8"):
-        env = {"HOME": self.home, "PATH": os.environ["PATH"], "LANG": lang, "ESH_REPO": self.repo, "TERM": "dumb",
-               "LOCALAPPDATA": self.home, "POWERSHELL_TELEMETRY_OPTOUT": "1"}
-        p = subprocess.run(self.command(*args), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        p = subprocess.run(self.command(*args), env=self.environment(lang), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, encoding="utf-8", timeout=120, start_new_session=True)
         return p.returncode, p.stdout
 
@@ -99,6 +102,33 @@ class InstallTests:
         self.assertEqual(len(backups), 1)
         self.assertEqual([f for f in os.listdir(self.mpv) if f.startswith(".esh-")], [])
 
+    def test_no_answer_is_not_a_yes(self):
+        self.assertNotEqual(self.run_installer("path")[0], 0)
+        self.assertFalse(os.path.exists(self.mpv))
+
+    def test_every_change_can_be_declined(self):
+        out = self.answer("n", "path")
+        self.assertIn("Nothing was changed.", out)
+        self.assertFalse(os.path.exists(self.mpv))
+
+        self.answer("y\nn", "path")                      # install, but do not write esh.conf
+        self.assertTrue(os.path.isfile(os.path.join(self.mpv, "scripts", "esh", "main.lua")))
+        self.assertFalse(os.path.exists(self.conf))
+
+        self.assertEqual(self.run_installer("yes", "path", "force")[0], 0)
+        mine = os.path.join(self.mpv, "scripts", "esh", "mine.txt")
+        for file in (mine, self.conf):
+            with open(file, "w") as f:
+                f.write(read(os.path.join(ROOT, "script-opts", "esh.conf")) + "# mine\n")
+        self.answer("n", "path", "overwrite")            # keep the installed files
+        self.assertTrue(os.path.exists(mine))
+        self.answer("y\nn", "path", "overwrite")         # replace them, but keep esh.conf
+        self.assertFalse(os.path.exists(mine))
+        self.assertIn("# mine", read(self.conf))
+        self.answer("y\ny", "path", "overwrite")
+        self.assertNotIn("# mine", read(self.conf))
+        self.assertEqual(len([f for f in os.listdir(os.path.dirname(self.conf)) if ".bak." in f]), 1)
+
     def test_language(self):
         title = "ESH installer"
         for lang, code in (("de_DE.UTF-8", "de"), ("pt_PT.UTF-8", "pt-pt"), ("pt_BR.UTF-8", "pt"),
@@ -115,15 +145,88 @@ class InstallTests:
 @unittest.skipUnless(shutil.which("bash") and shutil.which("git"), "bash or git not installed")
 class BashTests(InstallTests, unittest.TestCase):
     def command(self, *args):
-        options = {"check": ["--check"], "yes": ["--yes"], "path": ["--path", self.mpv], "ja": ["--lang", "ja"]}
+        options = {"check": ["--check"], "yes": ["--yes"], "path": ["--path", self.mpv], "ja": ["--lang", "ja"],
+                   "force": ["--force"], "deps": ["--deps"], "overwrite": ["--overwrite-config"]}
         return ["bash", BASH] + [x for a in args for x in options[a]]
+
+    @unittest.skipUnless(os.uname().sysname == "Linux", "uses a pretend pacman")
+    def test_programs_are_installed_only_after_a_yes(self):
+        tools = os.path.join(self.dir, "bin")
+        log = os.path.join(self.dir, "log")
+        os.makedirs(tools)
+        for tool in ("bash", "uname", "mktemp", "dirname", "cat", "sed", "head", "rm", "id", "tr", "touch", "chmod"):
+            os.symlink(shutil.which(tool), os.path.join(tools, tool))
+        for name, text in (("sudo", '"$@"'), ("pacman", 'echo "$@" >> "%s"; cd "%s"; touch ffmpeg ffprobe ffplay; '
+                                                         'chmod +x ffmpeg ffprobe ffplay' % (log, tools))):
+            with open(os.path.join(tools, name), "w") as f:
+                f.write("#!%s\n%s\n" % (shutil.which("bash"), text))
+            os.chmod(os.path.join(tools, name), 0o755)
+        with unittest.mock.patch.dict(os.environ, PATH=tools):
+            self.run_installer("yes", "deps")
+            self.answer("n", "deps")
+            self.assertFalse(os.path.exists(log))
+            out = self.answer("n\ny", "deps")            # (curl: no, ffmpeg: yes)
+        self.assertEqual(read(log), "-S ffmpeg\n", out)
+        self.assertIn("[+] ffmpeg + ffprobe", out)
+
+    def answer(self, answers, *args):                    # (it only asks on a terminal)
+        master, slave = os.openpty()
+        os.write(master, (answers + "\nn" * 12 + "\n").encode())     # (n: install no programs)
+        try:
+            p = subprocess.run(self.command(*args), env=self.environment(), stdin=slave, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, encoding="utf-8", timeout=120, start_new_session=True)
+        finally:
+            os.close(master)
+            os.close(slave)
+        return p.stdout
+
+    def test_the_only_folder_is_not_taken_without_asking(self):
+        os.makedirs(os.path.join(self.home, ".config", "mpv"))
+        self.answer("c\n" + self.mpv + "\ny\ny")
+        self.assertTrue(os.path.isfile(self.conf))
+        self.assertEqual(os.listdir(os.path.join(self.home, ".config", "mpv")), [])
 
 
 @unittest.skipUnless(shutil.which("pwsh") and shutil.which("git"), "PowerShell 7 or git not installed")
 class PowerShellTests(InstallTests, unittest.TestCase):
     def command(self, *args):
-        options = {"check": ["-Check"], "yes": ["-Yes"], "path": ["-Path", self.mpv], "ja": ["-Lang", "ja"]}
-        return ["pwsh", "-NoProfile", "-NonInteractive", "-File", PWSH] + [x for a in args for x in options[a]]
+        options = {"check": ["-Check"], "yes": ["-Yes"], "path": ["-Path", self.mpv], "ja": ["-Lang", "ja"],
+                   "force": ["-Force"], "overwrite": ["-OverwriteConfig"]}
+        return ["pwsh", "-NoProfile", "-File", PWSH] + [x for a in args for x in options[a]]
+
+    def answer(self, answers, *args):
+        p = subprocess.run(self.command(*args), env=self.environment(), input=answers + "\nn" * 12 + "\n", stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, encoding="utf-8", timeout=120, start_new_session=True)
+        return p.stdout
+
+    def test_programs_are_installed_only_after_a_yes(self):
+        tools = os.path.join(self.dir, "bin")
+        log = os.path.join(self.dir, "log")
+        os.makedirs(tools)
+        with open(os.path.join(tools, "winget"), "w") as f:
+            f.write('#!/bin/sh\necho "$@" >> "%s"\nexit 1\n' % log)
+        os.chmod(os.path.join(tools, "winget"), 0o755)
+        with unittest.mock.patch.dict(os.environ, PATH=tools + os.pathsep + os.environ["PATH"]):
+            self.run_installer("yes", "path")
+            self.answer("y", "path", "force")
+            self.assertFalse(os.path.exists(log))
+            out = self.answer("y\ny", "path", "force")   # (replace ESH: yes, ffmpeg: yes)
+        self.assertEqual(read(log), "install Gyan.FFmpeg\n", out)
+        self.assertIn("This command failed: winget install Gyan.FFmpeg", out)
+
+    def test_portable_mpv(self):
+        os.makedirs(os.path.join(self.home, "mpv"))      # (the standard folder: it must not win by itself)
+        for name, typed in (("by exe", "mpv.exe"), ("by folder", "")):
+            with self.subTest(name):
+                folder = os.path.join(self.dir, name)
+                os.makedirs(folder)
+                open(os.path.join(folder, "mpv.exe"), "w").close()
+                missing = os.path.join(self.dir, "nowhere", "mpv.exe")
+                out = self.answer("c\n%s\nr\nc\n%s\ny\ny" % (missing, os.path.join(folder, typed)))
+                self.assertIn("mpv.exe missing", out)
+                self.assertIn("ignores your settings in " + os.path.join(self.home, "mpv"), out)
+                self.assertTrue(os.path.isfile(os.path.join(folder, "portable_config", "script-opts", "esh.conf")), out)
+        self.assertEqual(os.listdir(os.path.join(self.home, "mpv")), [])
 
 
 if __name__ == "__main__":

@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "वेबसाइट खुलने के बाद कीबोर्ड फ़ोकस mpv पर बनाए रखना",
 	"Something ESH needs is missing: install it first (see above).": "ESH के लिए ज़रूरी कुछ नहीं मिला: पहले उसे इंस्टॉल करें (ऊपर देखें)।",
 	"The optional ones only matter for the feature named next to them.": "वैकल्पिक प्रोग्राम केवल उनके सामने लिखी सुविधा के लिए चाहिए।",
-	"Everything ESH can use is installed.": "ESH जो कुछ उपयोग कर सकता है, वह सब इंस्टॉल है।"
+	"Everything ESH can use is installed.": "ESH जो कुछ उपयोग कर सकता है, वह सब इंस्टॉल है।",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "पोर्टेबल mpv या कोई दूसरा फ़ोल्डर: mpv.exe या फ़ोल्डर का पथ लिखें",
+	"search again (start your mpv first and it will be found)": "फिर से खोजें (पहले अपना mpv चलाएँ, तब वह मिल जाएगा)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "यह फ़ोल्डर बन जाने पर mpv केवल इसे पढ़ेगा और %s में आपकी सेटिंग को अनदेखा करेगा।",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "%s को नए संस्करण से बदलें? इसकी फ़ाइलों में किए गए आपके बदलाव मिट जाएँगे।",
+	"Install ESH in this folder?": "ESH को इस फ़ोल्डर में इंस्टॉल करें?",
+	"Create this folder and install ESH in it?": "यह फ़ोल्डर बनाकर उसमें ESH इंस्टॉल करें?",
+	"Write the default settings to %s?": "डिफ़ॉल्ट सेटिंग %s में लिखें?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "%s में आपकी सेटिंग को डिफ़ॉल्ट से बदलें? पुरानी फ़ाइल बैकअप के रूप में सहेजी जाएगी।",
+	"Nothing was changed.": "कुछ भी नहीं बदला गया।",
+	"Install %s now? This runs: %s": "%s अभी इंस्टॉल करें? यह कमांड चलेगी: %s",
+	"This command failed: %s": "यह कमांड विफल रही: %s"
 }

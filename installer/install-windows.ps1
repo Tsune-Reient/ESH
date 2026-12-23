@@ -3,9 +3,10 @@
   ESH installer and updater for Windows.
 
 .DESCRIPTION
-  Finds your mpv config folder (the standard one in %APPDATA%, and a portable_config folder next to
-  mpv.exe), downloads the newest ESH from the repository and copies it there. Run it again at any time
-  to update. Your settings (script-opts\esh.conf) are never overwritten unless you use -OverwriteConfig.
+  Lists the mpv config folders it finds (the standard one in %APPDATA%, and a portable_config folder next
+  to mpv.exe) and lets you choose one, or name your portable mpv.exe yourself. Then it downloads the newest
+  ESH from the repository and copies it there. It asks before every step that changes, replaces or creates
+  something of yours (-Yes: never). Run it again at any time to update. Your settings (script-opts\esh.conf) are never overwritten unless you use -OverwriteConfig.
   When an update brings new settings, it offers to append them (with their comments) to your esh.conf,
   after asking, leaving every value of yours alone.
 
@@ -16,7 +17,7 @@
 .PARAMETER Check
   Only tell whether an update is available (exit code 10 = yes, 0 = no, 2 = not installed).
 .PARAMETER Yes
-  Never ask. Fails when the choice is ambiguous (use -Path then).
+  Never ask, and do every step except installing programs. Fails when the choice is ambiguous (use -Path then).
 .PARAMETER Force
   Reinstall even when already up to date.
 .PARAMETER OverwriteConfig
@@ -28,7 +29,7 @@
 .PARAMETER Lang
   Language of the messages, e.g. de or pt-pt (default: the display language of Windows).
 .PARAMETER Deps
-  Only check the programs ESH can use and tell how to install the missing ones.
+  Only check the programs ESH can use and offer to install the missing ones.
 .PARAMETER Repo
   Another repository (default: the one set below, or the ESH_REPO environment variable).
 .PARAMETER Ref
@@ -70,7 +71,6 @@ function Ok([string]$t)   { Write-Host $t -ForegroundColor Green }
 function Warn([string]$t) { Write-Host $t -ForegroundColor Yellow }
 function Fail([string]$t) { Write-Host $t -ForegroundColor Red; exit 1 }
 
-$DataDir = Join-Path $(if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [IO.Path]::GetTempPath() }) 'esh-installer'
 $TmpDir  = Join-Path ([IO.Path]::GetTempPath()) ('esh-install-' + [Guid]::NewGuid().ToString('N'))
 
 function Join-All([string[]]$parts) {
@@ -92,7 +92,10 @@ function Expand-UserPath([string]$p) {
 
 function Ask([string]$prompt) {
     if ($Yes) { return '' }
-    try { return ([string](Read-Host $prompt)).Trim() } catch { Fail 'Nothing to ask with (no console). Run it with -Yes and -Path DIR.' }
+    $a = $null
+    try { $a = Read-Host $prompt } catch { }
+    if ($null -eq $a) { Fail 'Nothing to ask with (no console). Run it with -Yes and -Path DIR.' }   # (end of input is not a yes)
+    return ([string]$a).Trim()
 }
 
 function Confirm-Yes([string]$question) {      # Enter means yes (and so does -Yes)
@@ -240,6 +243,7 @@ function Detect-Folders {
     if ($env:MPV_HOME) {
         $it = New-Item2 $env:MPV_HOME (T '%s (mpv reads only this folder)' 'MPV_HOME') ''
         if (Is-Dir $env:MPV_HOME) { $script:Candidates = Add-Unique $script:Candidates $it }
+        else { $script:Creatable = Add-Unique $script:Creatable $it }
     }
     $appdata = if ($env:APPDATA) { Join-Path $env:APPDATA 'mpv' } else { '' }
     if ($appdata) {
@@ -266,19 +270,43 @@ function Get-EshCommit([string]$dir) {
     return ''
 }
 
-function Pick-Item($items) {
-    $items = @($items)
+# What the person typed or dropped -> an item, or $null when it cannot be used. mpv.exe, or the folder it is in,
+# means the portable_config folder next to it; any other folder is taken as it is.
+function Resolve-Choice([string]$p) {
+    $p = Expand-UserPath $p
+    $exe = ''
+    if ($p -match '(^|[\\/])mpv[^\\/]*\.(exe|com)$' -and (Is-File $p)) { $exe = $p }
+    elseif ((Is-File (Join-Path $p 'mpv.exe')) -and -not (Get-EshCommit $p)) { $exe = Join-Path $p 'mpv.exe' }
+    elseif ((Is-File $p) -or $p -match '\.(exe|com)$') { Warn ("${p}: mpv.exe " + (T 'missing')); return $null }
+    if (-not $exe) { return (New-Item2 $p '' '') }
+    $exe = Resolve-RealExe $exe
+    return (New-Item2 (Join-Path (Split-Path -Parent $exe) 'portable_config') '' $exe)
+}
+
+# The numbered list of all folders, found or possible. A portable mpv can be anywhere, so the person can always
+# name it, or start it and search again (a running mpv is found wherever it is).
+function Pick-Folder {
     while ($true) {
+        $items = @()
+        foreach ($c in (@($script:Candidates) + @($script:Creatable))) {
+            $label = $c.Label
+            $ec = Get-EshCommit $c.Path
+            if ($ec) { $label += " - ESH $(Short $ec)" }
+            $items += (New-Item2 $c.Path $label $c.Exe)
+        }
         for ($i = 0; $i -lt $items.Count; $i++) {
             Write-Host ("  {0}) {1}" -f ($i + 1), $items[$i].Label)
             Write-Host ("       {0}" -f $items[$i].Path) -ForegroundColor DarkGray
         }
-        Write-Host ('  c) ' + (T 'another folder'))
+        Write-Host ('  c) ' + (T 'portable mpv or another folder: enter the path of mpv.exe or of the folder'))
+        Write-Host ('  r) ' + (T 'search again (start your mpv first and it will be found)'))
         $reply = Ask ((T 'Choose') + ' [1]')
         if (-not $reply) { $reply = '1' }
+        if ($reply -ieq 'r') { Detect-Folders; continue }
         if ($reply -ieq 'c') {
-            $p = Ask (T 'Folder')
-            if ($p) { return (New-Item2 (Expand-UserPath $p) '' '') }
+            $p = Ask ('mpv.exe / ' + (T 'Folder'))
+            $pick = if ($p) { Resolve-Choice $p } else { $null }
+            if ($pick) { return $pick }
             continue
         }
         $n = 0
@@ -289,54 +317,52 @@ function Pick-Item($items) {
 $script:Target = ''
 $script:TargetExe = ''
 
+function Set-Target($item) { $script:Target = $item.Path; $script:TargetExe = $item.Exe }
+
 function Choose-Target {
     if ($Path) { $script:Target = Expand-UserPath $Path; return }
     Detect-Folders
     $cands = @($script:Candidates)
-
-    if ($cands.Count -eq 0) {
-        Warn (T 'No mpv config folder exists yet.')
-        $opts = @($script:Creatable)
-        if ($Yes) {
-            if ($opts.Count -gt 0) { $script:Target = $opts[0].Path; return }
-            Fail ((T 'No mpv config folder exists yet.') + ' (-Path DIR)')
-        }
-        Say (T 'Where should ESH go?')
-        $pick = Pick-Item $opts
-        $script:Target = $pick.Path; $script:TargetExe = $pick.Exe
-        return
-    }
-
     $installed = @($cands | Where-Object { Get-EshCommit $_.Path })
+
     if ($installed.Count -eq 1) {
-        $script:Target = $installed[0].Path; $script:TargetExe = $installed[0].Exe
-        Say (T 'ESH is installed in %s' $script:Target)
-        if (Confirm-Yes (T 'Update it there? (n: choose another folder)')) { return }
-    } elseif ($cands.Count -eq 1) {
-        $script:Target = $cands[0].Path; $script:TargetExe = $cands[0].Exe
-        Say (T 'Found the mpv config folder: %s' $script:Target)
+        Say (T 'ESH is installed in %s' $installed[0].Path)
+        if (Confirm-Yes (T 'Update it there? (n: choose another folder)')) { Set-Target $installed[0]; return }
+    }
+    if ($cands.Count -eq 0) { Warn (T 'No mpv config folder exists yet.') }
+    if ($Yes) {
+        if ($cands.Count -gt 1) { Fail ((T 'Several mpv config folders found.') + ' (-Path DIR)') }
+        $only = @($cands + @($script:Creatable))
+        if ($only.Count -eq 0) { Fail ((T 'No mpv config folder exists yet.') + ' (-Path DIR)') }
+        Set-Target $only[0]
+        if ($cands.Count -eq 1) { Say (T 'Found the mpv config folder: %s' $script:Target) }
         return
     }
+    Say (T 'Where should ESH go?')
+    Set-Target (Pick-Folder)
+}
 
-    if ($Yes) { Fail ((T 'Several mpv config folders found.') + ' (-Path DIR)') }
-    $items = @()
-    foreach ($c in $cands) {
-        $label = $c.Label
-        $ec = Get-EshCommit $c.Path
-        if ($ec) { $label += " - ESH $(Short $ec)" }
-        $items += (New-Item2 $c.Path $label $c.Exe)
+# Asked before anything is downloaded or written
+function Confirm-Install([string]$target) {
+    $live = Join-All @($target, 'scripts', 'esh')
+    if (Test-Path -LiteralPath $live) {
+        return (Confirm-Yes (T 'Replace %s with the new version? Changes you made to the files in it are lost.' $live))
     }
-    Say ((T 'Several mpv config folders found.') + ' ' + (T 'Where should ESH go?'))
-    $pick = Pick-Item $items
-    $script:Target = $pick.Path; $script:TargetExe = $pick.Exe
+    if (Is-Dir $target) { return (Confirm-Yes (T 'Install ESH in this folder?')) }
+    $standard = if ($env:APPDATA) { Join-Path $env:APPDATA 'mpv' } else { '' }
+    if ((Split-Path -Leaf $target) -eq 'portable_config' -and (Is-Dir $standard)) {
+        Warn (T 'Once this folder exists, mpv reads only it and ignores your settings in %s.' $standard)
+    }
+    return (Confirm-Yes (T 'Create this folder and install ESH in it?'))
 }
 
 $script:MissingRequired = 0
 $script:MissingOptional = 0
+$script:Missing = @()
 
 # $state: ok / required / optional / unsure
 function Dep-Line([string]$state, [string]$label, [string]$note, [string]$hint) {
-    $tag = '[!]'; $col = 'Yellow'
+    $tag = '[!]'; $col = 'Yellow'; $name = $label
     switch ($state) {
         'ok'       { $tag = '[+]'; $col = 'Green' }
         'required' { $script:MissingRequired = 1; $label += ' (' + (T 'missing') + ')' }
@@ -346,7 +372,36 @@ function Dep-Line([string]$state, [string]$label, [string]$note, [string]$hint) 
     Write-Host ('  ' + $tag + ' ') -ForegroundColor $col -NoNewline
     Write-Host $label -NoNewline
     Write-Host ('  - ' + $note) -ForegroundColor DarkGray
-    if ($state -ne 'ok' -and $hint) { Write-Host ('      ' + (T 'install: %s' $hint)) }
+    if ($state -ne 'ok' -and $hint) {
+        Write-Host ('      ' + (T 'install: %s' $hint))
+        $script:Missing += [pscustomobject]@{ Name = $name; Command = $hint }
+    }
+}
+
+# Asks for each missing program whether to install it. Not with -Yes: that is also how the ESH menu updates.
+function Offer-Dependencies {
+    if ($Yes) { return }
+    $seen = @{}; $ran = $false
+    foreach ($m in @($script:Missing)) {
+        $tool = ($m.Command -split ' ')[0]
+        if ($tool -notmatch '^(winget|python|py)$' -or $seen[$m.Command]) { continue }     # (others are notes, not commands)
+        $seen[$m.Command] = $true
+        if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { continue }
+        if (-not (Confirm-Yes (T 'Install %s now? This runs: %s' $m.Name $m.Command))) { continue }
+        $ran = $true
+        foreach ($c in ($m.Command -split ' ; ')) {
+            $words = @($c -split ' ')
+            $done = $false
+            try { & $words[0] @($words | Select-Object -Skip 1) | Out-Host; $done = ($LASTEXITCODE -eq 0) } catch { }
+            if (-not $done) { Warn (T 'This command failed: %s' $c); break }
+            # (a program installed just now is only in the PATH of new windows)
+            foreach ($scope in @('Machine', 'User')) {
+                $p = [Environment]::GetEnvironmentVariable('Path', $scope)
+                if ($p) { $env:Path += ";$p" }
+            }
+        }
+    }
+    if ($ran) { Say ''; Report-Dependencies }
 }
 
 function Find-Tool([string]$name) {
@@ -369,6 +424,7 @@ function Test-PythonWebview {
         try {
             & $cmd.Source @extra -c 'import sys; sys.exit(0 if sys.version_info[0] >= 3 else 1)' 2>$null | Out-Null
             if ($LASTEXITCODE -ne 0) { continue }       # (also the Microsoft Store stub, which is not a Python)
+            if ($result -eq 'none') { $script:Python = $cand -join ' ' }
             $result = 'nowebview'
             & $cmd.Source @extra -c 'import webview' 2>$null | Out-Null
             if ($LASTEXITCODE -eq 0) { return 'ok' }
@@ -378,7 +434,7 @@ function Test-PythonWebview {
 }
 
 function Report-Dependencies {
-    $script:MissingRequired = 0; $script:MissingOptional = 0
+    $script:MissingRequired = 0; $script:MissingOptional = 0; $script:Missing = @()
     if (-not $script:Exes -or $script:Exes.Count -eq 0) { Find-MpvExes }
     Say (T 'Programs ESH uses')
 
@@ -408,7 +464,7 @@ function Report-Dependencies {
     $window = T 'the Subtitle browser window'
     switch (Test-PythonWebview) {
         'ok'        { Dep-Line 'ok' 'Python 3 + pywebview' $window }
-        'nowebview' { Dep-Line 'optional' 'pywebview' $window 'python -m pip install pywebview' }
+        'nowebview' { Dep-Line 'optional' 'pywebview' $window "$($script:Python) -m pip install pywebview" }
         default     { Dep-Line 'optional' 'Python 3 + pywebview' $window 'winget install Python.Python.3.13 ; py -m pip install pywebview' }
     }
 
@@ -487,24 +543,11 @@ $script:Src = ''
 
 function Fetch-Source {
     if (Test-Git) {
-        New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
-        $repoDir = Join-Path $DataDir 'repo'
+        New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
+        $repoDir = Join-Path $TmpDir 'repo'
         Say (T 'Downloading ESH ...')
-        $fetchRef = if ($Ref) { $Ref } else { 'HEAD' }
-        $updated = $false
-        if (Is-Dir (Join-Path $repoDir '.git')) {
-            & git -C $repoDir remote set-url origin $Repo 2>$null
-            & git -C $repoDir fetch -q --depth 1 origin $fetchRef 2>$null
-            if ($LASTEXITCODE -eq 0) {
-                & git -C $repoDir reset -q --hard FETCH_HEAD 2>$null
-                if ($LASTEXITCODE -eq 0) { & git -C $repoDir clean -q -fdx 2>$null; $updated = $true }
-            }
-        }
-        if (-not $updated) {
-            if (Test-Path -LiteralPath $repoDir) { Remove-Item -Recurse -Force -LiteralPath $repoDir }
-            if ($Ref) { & git clone -q --depth 1 --branch $Ref $Repo $repoDir 2>$null } else { & git clone -q --depth 1 $Repo $repoDir 2>$null }
-            if ($LASTEXITCODE -ne 0) { Fail (T 'Could not download %s' $Repo) }
-        }
+        if ($Ref) { & git clone -q --depth 1 --branch $Ref $Repo $repoDir 2>$null } else { & git clone -q --depth 1 $Repo $repoDir 2>$null }
+        if ($LASTEXITCODE -ne 0) { Fail (T 'Could not download %s' $Repo) }
         $script:Src = $repoDir
     } else {
         $url = $env:ESH_ZIP_URL
@@ -559,9 +602,10 @@ function Install-Files([string]$target, [string]$commit) {
     $conf = Join-Path $opts 'esh.conf'
     $shipped = Join-All @($script:Src, 'script-opts', 'esh.conf')
     if (-not (Test-Path -LiteralPath $conf)) {
+        if (-not (Confirm-Yes (T 'Write the default settings to %s?' $conf))) { return }
         try { Copy-Item -LiteralPath $shipped -Destination $conf -ErrorAction Stop } catch { Fail (T 'Cannot write to %s' $conf) }
         Say (T 'Default settings written to %s' $conf)
-    } elseif ($OverwriteConfig) {
+    } elseif ($OverwriteConfig -and (Confirm-Yes (T 'Replace your settings in %s with the defaults? The old file is saved as a backup.' $conf))) {
         $backup = "$conf.bak." + (Get-Date -Format 'yyyyMMddHHmmss')
         try {
             Copy-Item -LiteralPath $conf -Destination $backup -ErrorAction Stop
@@ -637,6 +681,7 @@ try {
     Load-Messages
     if ($Deps) {
         Report-Dependencies
+        if (-not [Console]::IsInputRedirected) { Offer-Dependencies }
         exit $script:MissingRequired
     }
     if ($Check) {
@@ -676,6 +721,7 @@ try {
         exit 0
     }
 
+    if (-not (Confirm-Install $target)) { Say (T 'Nothing was changed.'); exit 0 }
     Fetch-Source
     Install-Files $target $remote
 
@@ -683,6 +729,7 @@ try {
     else { Ok (T 'ESH updated: %s' "$(Short $localCommit) -> $(Short $remote)") }
     Say ''
     Report-Dependencies
+    Offer-Dependencies
     Say ''
     Say (T 'Start mpv. A welcome window asks for your languages the first time; %s opens the settings.' 'Alt+m')
     Say (T 'To update later, run this installer again.')

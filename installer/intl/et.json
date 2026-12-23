@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "klaviatuuri fookuse hoidmine mpv-l pärast veebisaidi avamist",
 	"Something ESH needs is missing: install it first (see above).": "Midagi ESH-ile vajalikku puudub: paigalda see esmalt (vt eespool).",
 	"The optional ones only matter for the feature named next to them.": "Valikulised on vajalikud ainult nende kõrval nimetatud funktsiooni jaoks.",
-	"Everything ESH can use is installed.": "Kõik, mida ESH saab kasutada, on paigaldatud."
+	"Everything ESH can use is installed.": "Kõik, mida ESH saab kasutada, on paigaldatud.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "kaasaskantav mpv või muu kaust: sisesta faili mpv.exe või kausta tee",
+	"search again (start your mpv first and it will be found)": "otsi uuesti (käivita enne oma mpv, siis see leitakse)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Kui see kaust on olemas, loeb mpv ainult seda ja eirab sinu seadeid asukohas %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Kas asendada %s uue versiooniga? Sinu muudatused selle failides lähevad kaotsi.",
+	"Install ESH in this folder?": "Kas paigaldada ESH sellesse kausta?",
+	"Create this folder and install ESH in it?": "Kas luua see kaust ja paigaldada ESH sinna?",
+	"Write the default settings to %s?": "Kas kirjutada vaikeseaded faili %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Kas asendada sinu seaded failis %s vaikeseadetega? Vana fail salvestatakse varukoopiana.",
+	"Nothing was changed.": "Midagi ei muudetud.",
+	"Install %s now? This runs: %s": "Kas paigaldada %s kohe? Käivitatakse: %s",
+	"This command failed: %s": "See käsk ebaõnnestus: %s"
 }

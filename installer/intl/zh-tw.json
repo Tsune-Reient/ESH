@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "開啟網站後讓鍵盤焦點留在 mpv",
 	"Something ESH needs is missing: install it first (see above).": "缺少 ESH 需要的程式：請先安裝（見上文）。",
 	"The optional ones only matter for the feature named next to them.": "選用程式只影響旁邊註明的功能。",
-	"Everything ESH can use is installed.": "ESH 能使用的程式均已安裝。"
+	"Everything ESH can use is installed.": "ESH 能使用的程式均已安裝。",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "可攜式 mpv 或其他資料夾：輸入 mpv.exe 或資料夾的路徑",
+	"search again (start your mpv first and it will be found)": "重新搜尋（先啟動您的 mpv 即可找到）",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "此資料夾一旦存在，mpv 只會讀取它，並忽略您在 %s 的設定。",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "要以新版本取代 %s 嗎？您對其中檔案所做的變更將會遺失。",
+	"Install ESH in this folder?": "要將 ESH 安裝到此資料夾嗎？",
+	"Create this folder and install ESH in it?": "要建立此資料夾並將 ESH 安裝到其中嗎？",
+	"Write the default settings to %s?": "要將預設設定寫入 %s 嗎？",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "要以預設值取代 %s 中的設定嗎？舊檔案會儲存為備份。",
+	"Nothing was changed.": "未變更任何內容。",
+	"Install %s now? This runs: %s": "要立即安裝 %s 嗎？將執行：%s",
+	"This command failed: %s": "此命令失敗：%s"
 }

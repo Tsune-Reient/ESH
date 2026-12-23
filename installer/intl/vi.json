@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "giữ tiêu điểm bàn phím ở mpv sau khi mở trang web",
 	"Something ESH needs is missing: install it first (see above).": "Thiếu thứ ESH cần: hãy cài trước (xem ở trên).",
 	"The optional ones only matter for the feature named next to them.": "Các mục không bắt buộc chỉ cần cho tính năng ghi bên cạnh.",
-	"Everything ESH can use is installed.": "Mọi thứ ESH có thể dùng đều đã được cài."
+	"Everything ESH can use is installed.": "Mọi thứ ESH có thể dùng đều đã được cài.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "mpv di động hoặc thư mục khác: nhập đường dẫn của mpv.exe hoặc của thư mục",
+	"search again (start your mpv first and it will be found)": "tìm lại (hãy mở mpv của bạn trước để tìm thấy nó)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Khi thư mục này tồn tại, mpv chỉ đọc nó và bỏ qua cài đặt của bạn trong %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Thay %s bằng phiên bản mới? Các thay đổi của bạn đối với tệp trong đó sẽ mất.",
+	"Install ESH in this folder?": "Cài ESH vào thư mục này?",
+	"Create this folder and install ESH in it?": "Tạo thư mục này và cài ESH vào đó?",
+	"Write the default settings to %s?": "Ghi cài đặt mặc định vào %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Thay cài đặt của bạn trong %s bằng mặc định? Tệp cũ được lưu làm bản sao lưu.",
+	"Nothing was changed.": "Không có gì thay đổi.",
+	"Install %s now? This runs: %s": "Cài %s ngay bây giờ? Lệnh sẽ chạy: %s",
+	"This command failed: %s": "Lệnh này thất bại: %s"
 }

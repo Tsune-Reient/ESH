@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "การคงโฟกัสแป้นพิมพ์ไว้ที่ mpv หลังเปิดเว็บไซต์",
 	"Something ESH needs is missing: install it first (see above).": "ขาดสิ่งที่ ESH จำเป็นต้องใช้ โปรดติดตั้งก่อน (ดูด้านบน)",
 	"The optional ones only matter for the feature named next to them.": "รายการที่ไม่บังคับจำเป็นเฉพาะสำหรับคุณสมบัติที่ระบุไว้ข้าง ๆ",
-	"Everything ESH can use is installed.": "ติดตั้งทุกอย่างที่ ESH ใช้ได้ครบแล้ว"
+	"Everything ESH can use is installed.": "ติดตั้งทุกอย่างที่ ESH ใช้ได้ครบแล้ว",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "mpv แบบพกพาหรือโฟลเดอร์อื่น: ป้อนพาธของ mpv.exe หรือของโฟลเดอร์",
+	"search again (start your mpv first and it will be found)": "ค้นหาอีกครั้ง (เปิด mpv ของคุณก่อนแล้วจะพบ)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "เมื่อมีโฟลเดอร์นี้แล้ว mpv จะอ่านเฉพาะโฟลเดอร์นี้และไม่สนใจการตั้งค่าของคุณใน %s",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "แทนที่ %s ด้วยเวอร์ชันใหม่หรือไม่? การแก้ไขไฟล์ของคุณในนั้นจะหายไป",
+	"Install ESH in this folder?": "ติดตั้ง ESH ในโฟลเดอร์นี้หรือไม่?",
+	"Create this folder and install ESH in it?": "สร้างโฟลเดอร์นี้และติดตั้ง ESH ลงไปหรือไม่?",
+	"Write the default settings to %s?": "เขียนการตั้งค่าเริ่มต้นลงใน %s หรือไม่?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "แทนที่การตั้งค่าของคุณใน %s ด้วยค่าเริ่มต้นหรือไม่? ไฟล์เดิมจะถูกเก็บเป็นข้อมูลสำรอง",
+	"Nothing was changed.": "ไม่มีการเปลี่ยนแปลงใด ๆ",
+	"Install %s now? This runs: %s": "ติดตั้ง %s ตอนนี้หรือไม่? คำสั่งที่จะเรียกใช้: %s",
+	"This command failed: %s": "คำสั่งนี้ล้มเหลว: %s"
 }

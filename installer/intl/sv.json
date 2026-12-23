@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "behålla tangentbordsfokus på mpv när en webbplats har öppnats",
 	"Something ESH needs is missing: install it first (see above).": "Något som ESH behöver saknas: installera det först (se ovan).",
 	"The optional ones only matter for the feature named next to them.": "De valfria behövs bara för funktionen som står bredvid.",
-	"Everything ESH can use is installed.": "Allt som ESH kan använda är installerat."
+	"Everything ESH can use is installed.": "Allt som ESH kan använda är installerat.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "portabel mpv eller en annan mapp: ange sökvägen till mpv.exe eller till mappen",
+	"search again (start your mpv first and it will be found)": "sök igen (starta din mpv först så hittas den)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "När den här mappen finns läser mpv bara den och ignorerar dina inställningar i %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Ersätta %s med den nya versionen? Dina ändringar i filerna där går förlorade.",
+	"Install ESH in this folder?": "Installera ESH i den här mappen?",
+	"Create this folder and install ESH in it?": "Skapa den här mappen och installera ESH i den?",
+	"Write the default settings to %s?": "Skriva standardinställningarna till %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Ersätta dina inställningar i %s med standardinställningarna? Den gamla filen sparas som säkerhetskopia.",
+	"Nothing was changed.": "Inget ändrades.",
+	"Install %s now? This runs: %s": "Installera %s nu? Detta körs: %s",
+	"This command failed: %s": "Det här kommandot misslyckades: %s"
 }

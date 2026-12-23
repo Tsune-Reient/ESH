@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "manter o foco do teclado no mpv depois que um site abre",
 	"Something ESH needs is missing: install it first (see above).": "Falta algo de que o ESH precisa: instale primeiro (veja acima).",
 	"The optional ones only matter for the feature named next to them.": "Os opcionais só importam para o recurso indicado ao lado.",
-	"Everything ESH can use is installed.": "Tudo o que o ESH pode usar está instalado."
+	"Everything ESH can use is installed.": "Tudo o que o ESH pode usar está instalado.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "mpv portátil ou outra pasta: digite o caminho do mpv.exe ou da pasta",
+	"search again (start your mpv first and it will be found)": "procurar de novo (inicie seu mpv antes e ele será encontrado)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Assim que esta pasta existir, o mpv lerá somente ela e ignorará suas configurações em %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Substituir %s pela nova versão? As alterações que você fez nos arquivos dessa pasta serão perdidas.",
+	"Install ESH in this folder?": "Instalar o ESH nesta pasta?",
+	"Create this folder and install ESH in it?": "Criar esta pasta e instalar o ESH nela?",
+	"Write the default settings to %s?": "Gravar as configurações padrão em %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Substituir suas configurações em %s pelas padrão? O arquivo antigo é salvo como backup.",
+	"Nothing was changed.": "Nada foi alterado.",
+	"Install %s now? This runs: %s": "Instalar %s agora? Será executado: %s",
+	"This command failed: %s": "Este comando falhou: %s"
 }

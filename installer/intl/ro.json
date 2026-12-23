@@ -54,5 +54,16 @@
 	"keeping the keyboard focus on mpv after a website opens": "păstrarea focusului tastaturii pe mpv după deschiderea unui site",
 	"Something ESH needs is missing: install it first (see above).": "Lipsește ceva necesar pentru ESH: instalați mai întâi (vedeți mai sus).",
 	"The optional ones only matter for the feature named next to them.": "Cele opționale contează doar pentru funcția menționată alături.",
-	"Everything ESH can use is installed.": "Tot ce poate folosi ESH este instalat."
+	"Everything ESH can use is installed.": "Tot ce poate folosi ESH este instalat.",
+	"portable mpv or another folder: enter the path of mpv.exe or of the folder": "mpv portabil sau alt dosar: introduceți calea către mpv.exe sau către dosar",
+	"search again (start your mpv first and it will be found)": "caută din nou (porniți întâi mpv și va fi găsit)",
+	"Once this folder exists, mpv reads only it and ignores your settings in %s.": "Odată ce acest dosar există, mpv îl citește doar pe el și ignoră setările dvs. din %s.",
+	"Replace %s with the new version? Changes you made to the files in it are lost.": "Înlocuiți %s cu noua versiune? Modificările făcute de dvs. în fișierele din el se pierd.",
+	"Install ESH in this folder?": "Instalați ESH în acest dosar?",
+	"Create this folder and install ESH in it?": "Creați acest dosar și instalați ESH în el?",
+	"Write the default settings to %s?": "Scrieți setările implicite în %s?",
+	"Replace your settings in %s with the defaults? The old file is saved as a backup.": "Înlocuiți setările dvs. din %s cu cele implicite? Fișierul vechi este păstrat ca copie de rezervă.",
+	"Nothing was changed.": "Nu s-a modificat nimic.",
+	"Install %s now? This runs: %s": "Instalați %s acum? Se va executa: %s",
+	"This command failed: %s": "Această comandă a eșuat: %s"
 }
