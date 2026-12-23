@@ -56,7 +56,7 @@
 
 | Sistem | İndir | Çalıştır |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (ikisini aynı klasörde tutun) | `.bat` dosyasına çift tıklayın |
+| Windows | `install-windows.zip` | `.bat` dosyasına çift tıklayın |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Yükleyici mpv yapılandırma klasörünüzü bulur (Windows’ta taşınabilir mpv’yi de; birden fazlaysa sorar), en yeni ESH’yi indirip kurar. **Güncellemek için yeniden çalıştırın**; ayarlarınız korunur (yenileri yalnızca sorduktan sonra eklenir). Eksik isteğe bağlı programları ve nasıl kurulacaklarını da söyler. Oynatıcıdan da güncelleyebilirsiniz: **Alt+m, Güncelleme**. `--check` (Windows: `-Check`) yalnızca güncelleme arar. Ayrıntılar: [Installation](../Installation.md).

@@ -20,12 +20,14 @@
 #   --lang CODE         language of the messages, e.g. de or pt-pt (default: the language of your system)
 #   --deps              only check the programs ESH can use and tell how to install the missing ones
 #   --repo URL          another repository (default: the one below, or $ESH_REPO)
-#   --ref NAME          a branch or tag (default: the repository's default branch, or $ESH_REF)
+#   --ref NAME          a branch or tag instead of the latest release (or $ESH_REF), e.g. main
 #   --no-git            download a zip even when git is installed
 #   -h, --help          this text
 
 REPO_URL="${ESH_REPO:-https://github.com/Tsune-Reient/ESH}"
 REF="${ESH_REF:-}"
+[ "$REF" != release ] || REF=""    # ("release": the latest release, as with no --ref)
+TRACK=""                            # what .esh-version follows: "release", or the --ref
 
 TARGET_ARG=""; CHECK=""; YES=""; FORCE=""; OVERWRITE_CONF=""; NO_GIT=""; NO_MERGE=""; NO_BACKUP=""; DEPS_ONLY=""; UI_LANG=""
 
@@ -431,6 +433,28 @@ PYEOF
 
 # ---- getting ESH ------------------------------------------------------------------------------------
 
+latest_release() {                   # the tag of the latest release
+    local parts out
+    parts="$(github_parts)"
+    if [ -z "$parts" ]; then         # (not on GitHub: the highest version tag)
+        out="$(git ls-remote --tags --refs "$REPO_URL" 2>/dev/null | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+([.][0-9]+)*$' | sort -V | tail -n 1)"
+    elif have curl; then             # (the address redirects to the release; no API limit)
+        out="$(curl -fsSLI --connect-timeout 15 --retry 2 -o /dev/null -w '%{url_effective}' "https://github.com/$parts/releases/latest" 2>/dev/null)"
+        case "$out" in */releases/tag/*) out="${out##*/}" ;; *) out="" ;; esac
+    else
+        http_get "https://api.github.com/repos/$parts/releases/latest" "$TMP/release.json" 2>/dev/null || return 1
+        out="$(sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' "$TMP/release.json" | head -n 1)"
+    fi
+    [ -n "$out" ] || return 1
+    printf '%s' "$out"
+}
+
+use_release() {                      # without --ref, REF becomes the latest release
+    TRACK="${REF:-release}"
+    [ -z "$REF" ] || return 0
+    REF="$(latest_release)" || die "$(t "Could not reach the repository (%s). Check your internet connection." "$REPO_URL") (--ref main)"
+}
+
 remote_commit() {
     local out="" ref
     if use_git; then
@@ -501,7 +525,7 @@ install_files() {                    # install_files TARGET COMMIT
     rm -rf "$stage" "$old"
     cp -R "$SRC/scripts/esh" "$stage" || die "$(t "Cannot write to %s" "$target")"
     find "$stage" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null
-    printf 'commit=%s\nrepo=%s\nref=%s\ninstalled=%s\n' "$commit" "$REPO_URL" "${REF:-HEAD}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$stage/.esh-version"
+    printf 'commit=%s\nrepo=%s\nref=%s\ninstalled=%s\n' "$commit" "$REPO_URL" "$TRACK" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$stage/.esh-version"
     # (the staging folders are outside scripts/ so mpv never loads a half-copied script)
     [ ! -e "$target/scripts/esh" ] || mv "$target/scripts/esh" "$old" || die "$(t "Cannot write to %s" "$target/scripts/esh")"
     mv "$stage" "$target/scripts/esh" || { [ ! -e "$old" ] || mv "$old" "$target/scripts/esh"; die "$(t "Cannot write to %s" "$target/scripts/esh")"; }
@@ -587,6 +611,7 @@ if [ -n "$CHECK" ]; then
         done
     fi
     [ ${#targets[@]} -gt 0 ] || { say "$(t "ESH is not installed.")"; exit 2; }
+    use_release
     remote="$(remote_commit)" || die "$(t "Could not reach the repository (%s). Check your internet connection." "$REPO_URL")"
     status=0
     for dir in "${targets[@]}"; do
@@ -603,6 +628,7 @@ choose_target
 [ -n "$TARGET" ] || exit 1
 say "$(t "Installing into: %s" "${BOLD}$TARGET${RESET}")"
 
+use_release
 remote="$(remote_commit)" || die "$(t "Could not reach the repository (%s). Check your internet connection." "$REPO_URL")"
 local_c="$(esh_commit_in "$TARGET")"
 

@@ -56,7 +56,7 @@
 
 | 시스템 | 다운로드 | 실행 |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (두 파일을 같은 폴더에 두세요) | `.bat` 두 번 클릭 |
+| Windows | `install-windows.zip` | `.bat` 두 번 클릭 |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 설치 프로그램은 mpv 설정 폴더를 찾고(Windows에서는 휴대용 mpv도. 여러 개면 물어봅니다) 최신 ESH를 받아 설치합니다. **업데이트하려면 다시 실행하세요**. 설정은 유지됩니다(새 설정은 물어본 뒤에만 추가). 없는 선택 프로그램과 설치 방법도 알려 줍니다. 플레이어에서도 업데이트할 수 있습니다: **Alt+m, 업데이트**. `--check`(Windows: `-Check`)를 붙이면 업데이트 확인만 합니다. 자세한 내용은 [Installation](../Installation.md).

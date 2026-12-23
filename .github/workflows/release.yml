@@ -35,8 +35,8 @@ jobs:
 
       - name: Pack
         run: |
-          git archive --format=zip -o "$RUNNER_TEMP/scripts.zip" HEAD scripts
-          git archive --format=zip -o "$RUNNER_TEMP/script-opts.zip" HEAD script-opts
+          git archive --format=zip -o "$RUNNER_TEMP/ESH.zip" HEAD scripts script-opts
+          zip -j "$RUNNER_TEMP/install-windows.zip" installer/install-windows.bat installer/install-windows.ps1
 
       - name: Publish
         env:
@@ -50,10 +50,10 @@ jobs:
           notes="$RUNNER_TEMP/notes.md"
           {
             echo "**Install or update:** download the installer for your system and run it."
-            echo "Windows: \`install-windows.bat\` and \`install-windows.ps1\` in one folder. Linux / macOS: \`bash install-linux-macos.sh\`."
+            echo "Windows: unpack \`install-windows.zip\` and double-click \`install-windows.bat\`. Linux / macOS: \`bash install-linux-macos.sh\`."
             echo
-            echo "**By hand:** unpack \`scripts.zip\` and \`script-opts.zip\` into your mpv config folder"
-            echo "(\`script-opts.zip\` replaces your \`esh.conf\`, so keep a copy of yours)."
+            echo "**By hand:** unpack \`ESH.zip\` into your mpv config folder"
+            echo "(it replaces \`script-opts/esh.conf\`, so keep a copy of yours)."
             if [ -n "$previous" ]; then
               echo
               echo "## Changes since $previous"
@@ -62,9 +62,7 @@ jobs:
           } > "$notes"
 
           gh release create "$tag" \
-            "$RUNNER_TEMP/scripts.zip" \
-            "$RUNNER_TEMP/script-opts.zip" \
-            installer/install-windows.bat \
-            installer/install-windows.ps1 \
+            "$RUNNER_TEMP/ESH.zip" \
+            "$RUNNER_TEMP/install-windows.zip" \
             installer/install-linux-macos.sh \
             --target "$GITHUB_SHA" --title "ESH $tag" --notes-file "$notes" --latest

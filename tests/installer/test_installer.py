@@ -53,6 +53,7 @@ class InstallTests:
             shutil.copytree(os.path.join(ROOT, folder), os.path.join(self.repo, folder))
         self.git("init", "-q")
         self.commit()
+        self.git("tag", "v1.0.9")
 
     def git(self, *args):
         subprocess.run(["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@example.com",
@@ -85,6 +86,8 @@ class InstallTests:
         with open(os.path.join(self.repo, "scripts", "esh", "new.txt"), "w") as f:
             f.write("x")
         self.commit()
+        self.assertEqual(self.run_installer("check", "path")[0], 0)      # (not released yet: no update)
+        self.git("tag", "v1.0.10")
         self.assertEqual(self.run_installer("check", "path")[0], 10)
         code, out = self.run_installer("yes", "path")
         self.assertEqual(code, 0, out)

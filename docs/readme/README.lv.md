@@ -56,7 +56,7 @@ Instalējiet **mpv 0.41 vai jaunāku** un izmantojiet instalētāju no lapas [Re
 
 | Sistēma | Lejupielāde | Palaišana |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (turiet abus vienā mapē) | veiciet dubultklikšķi uz `.bat` |
+| Windows | `install-windows.zip` | veiciet dubultklikšķi uz `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Instalētājs atrod mpv konfigurācijas mapi (Windows arī pārnēsājamo mpv; ja to ir vairāki, pajautā), lejupielādē jaunāko ESH un instalē to. **Lai atjauninātu, palaidiet to vēlreiz**; iestatījumi saglabājas (jaunus pievieno tikai pēc jautājuma). Tas arī pasaka, kuru izvēles programmu trūkst un kā tās instalēt. Atjaunināt var arī no atskaņotāja: **Alt+m, Atjaunināšana**. Ar `--check` (Windows: `-Check`) tikai meklē atjauninājumus. Vairāk: [Installation](../Installation.md).

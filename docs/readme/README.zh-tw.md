@@ -56,7 +56,7 @@
 
 | 系統 | 下載 | 執行 |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` （請放在同一資料夾） | 按兩下 `.bat` |
+| Windows | `install-windows.zip` | 按兩下 `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 安裝程式會找到 mpv 設定資料夾（Windows 上包含可攜版 mpv；有多個時會詢問），下載最新的 ESH 並安裝。**再次執行即可更新**；你的設定會保留（新設定詢問後才加入）。它也會指出缺少哪些選用程式及安裝方法。也可在播放器中更新：**Alt+m，更新**。加上 `--check`（Windows：`-Check`）則只檢查更新。詳見 [Installation](../Installation.md)。

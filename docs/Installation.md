@@ -4,13 +4,13 @@ How to install ESH, what else it needs for some features, and what happens the f
 
 ## Easy install and updates
 
-The installer scripts are on the Releases page (their sources are in the `installer/` folder of the repository). They do the same on every system:
+The installers are on the Releases page: `install-windows.zip` (unpack it, both files stay together) and `install-linux-macos.sh` (their sources are in the `installer/` folder of the repository). They install the latest release, and do the same on every system:
 
 1. Find your mpv config folder.
    - **Linux and macOS:** `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv` or `~/.config/mpv`, the old `~/.mpv`, and mpv from Flatpak or Snap.
    - **Windows:** `%MPV_HOME%`, the standard `%APPDATA%\mpv`, and every `portable_config` folder next to an `mpv.exe` it can find (in PATH, a running mpv, Scoop, winget, Program Files, `C:\mpv`, Downloads and Desktop). An mpv.exe with a `portable_config` folder uses only that folder, so this is where ESH has to go for it.
 2. Ask you where to install when more than one exists (and when there are none, offer to create it). If ESH is already installed in exactly one of them, that one is offered for the update.
-3. Download ESH with `git` when it is installed, or as a zip from GitHub when not, and replace `scripts/esh/`.
+3. Download the latest release with `git` when it is installed, or as a zip from GitHub when not, and replace `scripts/esh/`.
 4. Leave `script-opts/esh.conf` and everything else of yours alone. Only a first install writes the default `esh.conf`.
 5. Check the programs ESH can use ([see below](#optional-programs)) and tell you which are missing and how to install them on your system. It never installs anything by itself.
 
@@ -21,11 +21,11 @@ The messages are in the language of your system, in all the languages of the ESH
 **Update** in the settings menu (below **Advanced**, `Alt+m`) works like the update page of uosc:
 
 1. It shows the installed version (the commit, and the day the installer put it there).
-2. **Check for updates** asks the repository for the newest commit of the branch the installer used. A GitHub repository is asked with `curl`, any other one with `git ls-remote`.
-3. When there is something newer you get two rows: **Update ESH** and **Update ESH, leave esh.conf alone**. Both download and run the installer of the repository (`installer/install-windows.ps1` or `installer/install-linux-macos.sh`) for this config folder, which replaces `scripts/esh/`. The first one also adds the new settings to `esh.conf` and saves a backup first (see below); the second one does not touch `esh.conf`.
+2. **Check for updates** asks the repository for the latest release (or, if you gave the installer `--ref` / `-Ref`, the newest commit of that branch). A GitHub repository is asked with `curl`, any other one with `git ls-remote`.
+3. When there is something newer you get two rows: **Update ESH** and **Update ESH, leave esh.conf alone**. Both download and run the installer of that version (`installer/install-windows.ps1` or `installer/install-linux-macos.sh`) for this config folder, which replaces `scripts/esh/`. The first one also adds the new settings to `esh.conf` and saves a backup first (see below); the second one does not touch `esh.conf`.
 4. When it is done the menu says so. **Restart mpv** for the new version to take effect: until then, parts of ESH that were not used yet in this session are not loaded, because they would belong to the new version. **Quit mpv** is the last row.
 
-The version is known from `scripts/esh/.esh-version`, which only the installer writes. An ESH that was copied by hand shows a note instead; run the installer once and the menu works from then on. Updating from the menu needs the repository to be on GitHub (the installer is downloaded from there); for another host, run the installer yourself. **Open changelog** opens the commit list of the repository in your browser.
+The version is known from `scripts/esh/.esh-version`, which only the installer writes. An ESH that was copied by hand shows a note instead; run the installer once and the menu works from then on. Updating from the menu needs the repository to be on GitHub (the installer is downloaded from there); for another host, run the installer yourself. **Open changelog** opens the Releases page of the repository in your browser.
 
 ### New settings after an update
 
@@ -38,7 +38,7 @@ What you miss is seeing the new settings, with their comments, in your file. So 
 
 Answer no to the first and nothing changes (you will be asked again at the next update that has the same missing settings). With `-Yes` / `--yes` it adds the settings and makes the backup without asking; `-NoMergeConfig` / `--no-merge-config` skips the merge, and `-NoBackup` / `--no-backup` skips only the backup. `-OverwriteConfig` / `--overwrite-config` is the other way round: it replaces your file with the default one, always saving the old file as `.bak` first.
 
-Run the installer again whenever you want to update. It compares the installed version with the repository and does nothing when you are up to date.
+Run the installer again whenever you want to update. It compares the installed version with the latest release and does nothing when you are up to date.
 
 | | Windows | Linux / macOS |
 |---|---|---|
@@ -48,7 +48,7 @@ Run the installer again whenever you want to update. It compares the installed v
 | Never ask (scripts) | `-Yes` | `--yes` |
 | Reinstall | `-Force` | `--force` |
 | Reset `esh.conf` to the defaults (the old file is saved as `.bak`) | `-OverwriteConfig` | `--overwrite-config` |
-| Another repository, branch or tag | `-Repo URL -Ref NAME` | `--repo URL --ref NAME` |
+| Another repository, or a branch or tag instead of the latest release (`main`: the newest code) | `-Repo URL -Ref NAME` | `--repo URL --ref NAME` |
 | Use a zip even when git is installed | `-NoGit` | `--no-git` |
 | Language of the messages | `-Lang CODE` | `--lang CODE` |
 | Only check the programs ESH can use | `-Deps` | `--deps` |

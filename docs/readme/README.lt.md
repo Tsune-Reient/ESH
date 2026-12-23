@@ -56,7 +56,7 @@ Vertimas užvedus ir automatinis vertimas veikia be paskyros: numatytoji paslaug
 
 | Sistema | Atsisiųsti | Paleisti |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (laikykite abu viename aplanke) | dukart spustelėkite `.bat` |
+| Windows | `install-windows.zip` | dukart spustelėkite `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Diegimo programa randa mpv nustatymų aplanką (Windows sistemoje ir nešiojamąjį mpv; jei jų keli, paklausia), atsisiunčia naujausią ESH ir įdiegia. **Norėdami atnaujinti, paleiskite ją dar kartą**; nustatymai išlieka (nauji pridedami tik paklausus). Ji taip pat praneša, kurių pasirenkamų programų trūksta ir kaip jas įdiegti. Atnaujinti galima ir iš grotuvo: **Alt+m, Atnaujinimas**. Su `--check` (Windows: `-Check`) tik tikrinami atnaujinimai. Daugiau: [Installation](../Installation.md).

@@ -56,7 +56,7 @@ Instalați **mpv 0.41 sau mai nou**, apoi folosiți programul de instalare de pe
 
 | Sistem | Descărcare | Rulare |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (păstrați-le în același dosar) | dublu clic pe `.bat` |
+| Windows | `install-windows.zip` | dublu clic pe `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Programul de instalare găsește dosarul de configurare mpv (pe Windows și un mpv portabil; dacă sunt mai multe, întreabă), descarcă cel mai nou ESH și îl instalează. **Rulați-l din nou pentru actualizare**; setările se păstrează (cele noi se adaugă doar după întrebare). Spune și ce programe opționale lipsesc și cum se instalează. Puteți actualiza și din player: **Alt+m, Actualizare**. Cu `--check` (Windows: `-Check`) doar caută actualizări. Detalii în [Installation](../Installation.md).

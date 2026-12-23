@@ -56,7 +56,7 @@ Installer **mpv 0.41 eller nyere**, og brug derefter installationsprogrammet fra
 
 | System | Hent | Kør |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (hav dem i samme mappe) | dobbeltklik på `.bat` |
+| Windows | `install-windows.zip` | dobbeltklik på `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Installationsprogrammet finder din mpv-konfigurationsmappe (på Windows også en bærbar mpv; er der flere, spørger det), henter den nyeste ESH og installerer den. **Kør det igen for at opdatere**; dine indstillinger bevares (nye tilføjes kun efter at have spurgt). Det fortæller også, hvilke valgfrie programmer der mangler, og hvordan de installeres. Du kan også opdatere fra afspilleren: **Alt+m, Opdatering**. Med `--check` (Windows: `-Check`) søges kun efter opdateringer. Mere i [Installation](../Installation.md).

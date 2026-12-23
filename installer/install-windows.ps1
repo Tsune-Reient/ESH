@@ -32,7 +32,7 @@
 .PARAMETER Repo
   Another repository (default: the one set below, or the ESH_REPO environment variable).
 .PARAMETER Ref
-  A branch or tag (default: the repository's default branch, or the ESH_REF environment variable).
+  A branch or tag instead of the latest release (or the ESH_REF environment variable), e.g. main.
 .PARAMETER NoGit
   Download a zip even when git is installed.
 #>
@@ -61,6 +61,8 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::S
 
 if (-not $Repo) { $Repo = if ($env:ESH_REPO) { $env:ESH_REPO } else { $DefaultRepo } }
 if (-not $Ref)  { $Ref  = $env:ESH_REF }
+if ($Ref -eq 'release') { $Ref = '' }    # (the latest release, as with no -Ref)
+$script:Track = ''                      # what .esh-version follows: 'release', or the -Ref
 $Repo = $Repo.TrimEnd('/')
 
 function Say([string]$t)  { Write-Host $t }
@@ -430,6 +432,32 @@ function Get-GitHubParts {
     return ''
 }
 
+# The tag of the latest release
+function Get-LatestRelease {
+    $parts = Get-GitHubParts
+    if (-not $parts) {              # (not on GitHub: the highest version tag)
+        $tags = @(& git ls-remote --tags --refs $Repo 2>$null | ForEach-Object { ($_ -split 'refs/tags/')[-1] } |
+            Where-Object { $_ -match '^v\d+(\.\d+){0,3}$' } | Sort-Object { [version](($_.Substring(1) + '.0') -replace '^(\d+(\.\d+){0,3}).*', '$1') })
+        if ($tags.Count -gt 0) { return $tags[-1] }
+        return ''
+    }
+    try {
+        # (the address redirects to the release; no API limit)
+        $r = Invoke-WebRequest -Uri "https://github.com/$parts/releases/latest" -Method Head -UseBasicParsing -Headers @{ 'User-Agent' = 'esh-installer' }
+        $uri = if ($r.BaseResponse.ResponseUri) { $r.BaseResponse.ResponseUri } else { $r.BaseResponse.RequestMessage.RequestUri }
+        if ([string]$uri -match '/releases/tag/([^/]+)$') { return $Matches[1] }
+    } catch { }
+    return ''
+}
+
+# Without -Ref, $Ref becomes the latest release
+function Use-Release {
+    $script:Track = if ($Ref) { $Ref } else { 'release' }
+    if ($Ref) { return }
+    $script:Ref = Get-LatestRelease
+    if (-not $script:Ref) { Fail ((T 'Could not reach the repository (%s). Check your internet connection.' $Repo) + ' (-Ref main)') }
+}
+
 function Get-RemoteCommit {
     $out = ''
     if (Test-Git) {
@@ -514,8 +542,7 @@ function Install-Files([string]$target, [string]$commit) {
     catch { Fail (T 'Cannot write to %s' $target) }
     Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
-    $refText = if ($Ref) { $Ref } else { 'HEAD' }
-    $version = "commit=$commit`nrepo=$Repo`nref=$refText`ninstalled=" + (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') + "`n"
+    $version = "commit=$commit`nrepo=$Repo`nref=$($script:Track)`ninstalled=" + (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') + "`n"
     [IO.File]::WriteAllText((Join-Path $stage '.esh-version'), $version, (New-Object Text.UTF8Encoding $false))
 
     $live = Join-Path $scripts 'esh'
@@ -620,6 +647,7 @@ try {
             $targets = @($script:Candidates | Where-Object { Get-EshCommit $_.Path } | ForEach-Object { $_.Path })
         }
         if ($targets.Count -eq 0) { Say (T 'ESH is not installed.'); exit 2 }
+        Use-Release
         $remote = Get-RemoteCommit
         if (-not $remote) { Fail (T 'Could not reach the repository (%s). Check your internet connection.' $Repo) }
         $status = 0
@@ -638,6 +666,7 @@ try {
     $target = $script:Target
     Say (T 'Installing into: %s' $target)
 
+    Use-Release
     $remote = Get-RemoteCommit
     if (-not $remote) { Fail (T 'Could not reach the repository (%s). Check your internet connection.' $Repo) }
     $localCommit = Get-EshCommit $target

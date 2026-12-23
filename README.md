@@ -54,7 +54,7 @@ Install **mpv 0.41 or newer**, then use the installer from the [Releases](../../
 
 | System | Download | Run |
 |---|---|---|
-| Windows | `install-windows.bat` and `install-windows.ps1` (keep them in the same folder) | double-click the `.bat` |
+| Windows | `install-windows.zip` | double-click the `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 The installer finds your mpv config folder (on Windows also a portable mpv, and it asks when there are several), downloads the newest ESH and installs it. **Run it again any time to update**; your settings are kept (new settings are added only after asking). It speaks your system's language (all the languages of the menu), and tells you which optional programs are missing and how to install them. You can also update from the player: **Alt+m, Update**. Add `--check` (Windows: `-Check`) to the installer to only look for updates. More in [Installation](docs/Installation.md).

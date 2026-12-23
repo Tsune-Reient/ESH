@@ -56,7 +56,7 @@ Paigalda **mpv 0.41 või uuem** ja kasuta siis paigaldajat lehelt [Releases](../
 
 | Süsteem | Allalaadimine | Käivitamine |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (hoia need samas kaustas) | topeltklõps failil `.bat` |
+| Windows | `install-windows.zip` | topeltklõps failil `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Paigaldaja leiab mpv seadete kausta (Windowsis ka kaasaskantava mpv; mitme korral küsib), laadib alla uusima ESH ja paigaldab selle. **Uuendamiseks käivita see uuesti**; seaded jäävad alles (uued lisatakse alles pärast küsimist). Samuti ütleb see, millised valikulised programmid puuduvad ja kuidas neid paigaldada. Uuendada saab ka pleierist: **Alt+m, Uuendamine**. Võtmega `--check` (Windows: `-Check`) otsitakse ainult uuendusi. Lähemalt: [Installation](../Installation.md).

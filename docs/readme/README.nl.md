@@ -56,7 +56,7 @@ Installeer **mpv 0.41 of nieuwer** en gebruik dan het installatieprogramma van d
 
 | Systeem | Downloaden | Uitvoeren |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (houd ze in dezelfde map) | dubbelklik op de `.bat` |
+| Windows | `install-windows.zip` | dubbelklik op de `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Het installatieprogramma vindt je mpv-configuratiemap (op Windows ook een draagbare mpv; bij meerdere vraagt het), downloadt de nieuwste ESH en installeert die. **Voer het opnieuw uit om bij te werken**; je instellingen blijven behouden (nieuwe worden pas na een vraag toegevoegd). Het meldt ook welke optionele programma’s ontbreken en hoe je ze installeert. Bijwerken kan ook vanuit de speler: **Alt+m, Bijwerken**. Met `--check` (Windows: `-Check`) wordt alleen op updates gecontroleerd. Meer in [Installation](../Installation.md).

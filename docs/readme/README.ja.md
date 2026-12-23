@@ -56,7 +56,7 @@
 
 | システム | ダウンロード | 実行 |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` （同じフォルダーに置いてください） | `.bat` をダブルクリック |
+| Windows | `install-windows.zip` | `.bat` をダブルクリック |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 インストーラーは mpv の設定フォルダーを探し（Windows ではポータブル版も。複数あれば確認します）、最新の ESH をダウンロードして導入します。**更新するにはもう一度実行してください**。設定は保持されます（新しい項目は確認してから追加します）。不足している任意のプログラムとその入れ方も表示します。プレーヤーからも更新できます：**Alt+m、更新**。`--check`（Windows は `-Check`）を付けると更新の確認だけを行います。詳しくは [Installation](../Installation.md)。

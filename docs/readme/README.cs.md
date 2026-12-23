@@ -56,7 +56,7 @@ Nainstalujte **mpv 0.41 nebo novější** a pak použijte instalátor ze stránk
 
 | Systém | Stáhnout | Spustit |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (mějte oba soubory ve stejné složce) | poklepejte na `.bat` |
+| Windows | `install-windows.zip` | poklepejte na `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Instalátor najde konfigurační složku mpv (ve Windows i přenosné mpv; je-li jich víc, zeptá se), stáhne nejnovější ESH a nainstaluje ho. **Aktualizaci provedete dalším spuštěním**; nastavení zůstanou (nová se přidají až po dotazu). Také oznámí, které volitelné programy chybí a jak je nainstalovat. Aktualizovat lze i z přehrávače: **Alt+m, Aktualizace**. S `--check` (Windows: `-Check`) instalátor jen zkontroluje aktualizace. Více v [Installation](../Installation.md).

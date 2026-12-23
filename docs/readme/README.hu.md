@@ -56,7 +56,7 @@ Telepítsd az **mpv 0.41 vagy újabb** változatát, majd használd a telepítő
 
 | Rendszer | Letöltés | Futtatás |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (tartsd őket egy mappában) | dupla kattintás a `.bat` fájlra |
+| Windows | `install-windows.zip` | dupla kattintás a `.bat` fájlra |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 A telepítő megkeresi az mpv beállítómappáját (Windowson a hordozható mpv-t is; ha több van, megkérdezi), letölti a legújabb ESH-t és telepíti. **Frissítéshez futtasd újra**; a beállításaid megmaradnak (az újak csak kérdés után kerülnek be). Azt is megmondja, mely választható programok hiányoznak és hogyan telepíthetők. A lejátszóból is frissíthetsz: **Alt+m, Frissítés**. A `--check` (Windows: `-Check`) kapcsolóval csak frissítést keres. Bővebben: [Installation](../Installation.md).

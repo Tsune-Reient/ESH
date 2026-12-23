@@ -56,7 +56,7 @@ Installa **mpv 0.41 o successivo**, poi usa l’installer dalla pagina [Releases
 
 | Sistema | Download | Esecuzione |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (tienili nella stessa cartella) | doppio clic sul `.bat` |
+| Windows | `install-windows.zip` | doppio clic sul `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 L’installer trova la cartella di configurazione di mpv (su Windows anche un mpv portatile; se sono più di una, chiede), scarica l’ultimo ESH e lo installa. **Eseguilo di nuovo per aggiornare**; le impostazioni restano (le nuove si aggiungono solo dopo conferma). Indica anche i programmi facoltativi mancanti e come installarli. Puoi aggiornare anche dal lettore: **Alt+m, Aggiornamento**. Con `--check` (Windows: `-Check`) cerca solo aggiornamenti. Altro in [Installation](../Installation.md).

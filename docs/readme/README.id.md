@@ -56,7 +56,7 @@ Pasang **mpv 0.41 atau lebih baru**, lalu gunakan pemasang dari halaman [Release
 
 | Sistem | Unduh | Jalankan |
 |---|---|---|
-| Windows | `install-windows.bat`, `install-windows.ps1` (simpan di folder yang sama) | klik ganda `.bat` |
+| Windows | `install-windows.zip` | klik ganda `.bat` |
 | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
 
 Pemasang mencari folder konfigurasi mpv (di Windows juga mpv portabel; bertanya bila ada beberapa), mengunduh ESH terbaru, dan memasangnya. **Jalankan lagi untuk memperbarui**; pengaturan Anda dipertahankan (yang baru ditambahkan hanya setelah bertanya). Ia juga memberi tahu program opsional yang belum ada dan cara memasangnya. Bisa juga memperbarui dari pemutar: **Alt+m, Pembaruan**. Dengan `--check` (Windows: `-Check`) hanya memeriksa pembaruan. Selengkapnya di [Installation](../Installation.md).

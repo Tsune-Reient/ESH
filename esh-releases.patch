@@ -1,0 +1,870 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 679eb11..f9d34cc 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -35,8 +35,8 @@ jobs:
+ 
+       - name: Pack
+         run: |
+-          git archive --format=zip -o "$RUNNER_TEMP/scripts.zip" HEAD scripts
+-          git archive --format=zip -o "$RUNNER_TEMP/script-opts.zip" HEAD script-opts
++          git archive --format=zip -o "$RUNNER_TEMP/ESH.zip" HEAD scripts script-opts
++          zip -j "$RUNNER_TEMP/install-windows.zip" installer/install-windows.bat installer/install-windows.ps1
+ 
+       - name: Publish
+         env:
+@@ -50,10 +50,10 @@ jobs:
+           notes="$RUNNER_TEMP/notes.md"
+           {
+             echo "**Install or update:** download the installer for your system and run it."
+-            echo "Windows: \`install-windows.bat\` and \`install-windows.ps1\` in one folder. Linux / macOS: \`bash install-linux-macos.sh\`."
++            echo "Windows: unpack \`install-windows.zip\` and double-click \`install-windows.bat\`. Linux / macOS: \`bash install-linux-macos.sh\`."
+             echo
+-            echo "**By hand:** unpack \`scripts.zip\` and \`script-opts.zip\` into your mpv config folder"
+-            echo "(\`script-opts.zip\` replaces your \`esh.conf\`, so keep a copy of yours)."
++            echo "**By hand:** unpack \`ESH.zip\` into your mpv config folder"
++            echo "(it replaces \`script-opts/esh.conf\`, so keep a copy of yours)."
+             if [ -n "$previous" ]; then
+               echo
+               echo "## Changes since $previous"
+@@ -62,9 +62,7 @@ jobs:
+           } > "$notes"
+ 
+           gh release create "$tag" \
+-            "$RUNNER_TEMP/scripts.zip" \
+-            "$RUNNER_TEMP/script-opts.zip" \
+-            installer/install-windows.bat \
+-            installer/install-windows.ps1 \
++            "$RUNNER_TEMP/ESH.zip" \
++            "$RUNNER_TEMP/install-windows.zip" \
+             installer/install-linux-macos.sh \
+             --target "$GITHUB_SHA" --title "ESH $tag" --notes-file "$notes" --latest
+diff --git a/README.md b/README.md
+index 800841b..945b6c7 100644
+--- a/README.md
++++ b/README.md
+@@ -54,7 +54,7 @@ Install **mpv 0.41 or newer**, then use the installer from the [Releases](../../
+ 
+ | System | Download | Run |
+ |---|---|---|
+-| Windows | `install-windows.bat` and `install-windows.ps1` (keep them in the same folder) | double-click the `.bat` |
++| Windows | `install-windows.zip` | double-click the `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ The installer finds your mpv config folder (on Windows also a portable mpv, and it asks when there are several), downloads the newest ESH and installs it. **Run it again any time to update**; your settings are kept (new settings are added only after asking). It speaks your system's language (all the languages of the menu), and tells you which optional programs are missing and how to install them. You can also update from the player: **Alt+m, Update**. Add `--check` (Windows: `-Check`) to the installer to only look for updates. More in [Installation](docs/Installation.md).
+diff --git a/docs/Installation.md b/docs/Installation.md
+index fef1946..a098833 100644
+--- a/docs/Installation.md
++++ b/docs/Installation.md
+@@ -4,13 +4,13 @@ How to install ESH, what else it needs for some features, and what happens the f
+ 
+ ## Easy install and updates
+ 
+-The installer scripts are on the Releases page (their sources are in the `installer/` folder of the repository). They do the same on every system:
++The installers are on the Releases page: `install-windows.zip` (unpack it, both files stay together) and `install-linux-macos.sh` (their sources are in the `installer/` folder of the repository). They install the latest release, and do the same on every system:
+ 
+ 1. Find your mpv config folder.
+    - **Linux and macOS:** `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv` or `~/.config/mpv`, the old `~/.mpv`, and mpv from Flatpak or Snap.
+    - **Windows:** `%MPV_HOME%`, the standard `%APPDATA%\mpv`, and every `portable_config` folder next to an `mpv.exe` it can find (in PATH, a running mpv, Scoop, winget, Program Files, `C:\mpv`, Downloads and Desktop). An mpv.exe with a `portable_config` folder uses only that folder, so this is where ESH has to go for it.
+ 2. Ask you where to install when more than one exists (and when there are none, offer to create it). If ESH is already installed in exactly one of them, that one is offered for the update.
+-3. Download ESH with `git` when it is installed, or as a zip from GitHub when not, and replace `scripts/esh/`.
++3. Download the latest release with `git` when it is installed, or as a zip from GitHub when not, and replace `scripts/esh/`.
+ 4. Leave `script-opts/esh.conf` and everything else of yours alone. Only a first install writes the default `esh.conf`.
+ 5. Check the programs ESH can use ([see below](#optional-programs)) and tell you which are missing and how to install them on your system. It never installs anything by itself.
+ 
+@@ -21,11 +21,11 @@ The messages are in the language of your system, in all the languages of the ESH
+ **Update** in the settings menu (below **Advanced**, `Alt+m`) works like the update page of uosc:
+ 
+ 1. It shows the installed version (the commit, and the day the installer put it there).
+-2. **Check for updates** asks the repository for the newest commit of the branch the installer used. A GitHub repository is asked with `curl`, any other one with `git ls-remote`.
+-3. When there is something newer you get two rows: **Update ESH** and **Update ESH, leave esh.conf alone**. Both download and run the installer of the repository (`installer/install-windows.ps1` or `installer/install-linux-macos.sh`) for this config folder, which replaces `scripts/esh/`. The first one also adds the new settings to `esh.conf` and saves a backup first (see below); the second one does not touch `esh.conf`.
++2. **Check for updates** asks the repository for the latest release (or, if you gave the installer `--ref` / `-Ref`, the newest commit of that branch). A GitHub repository is asked with `curl`, any other one with `git ls-remote`.
++3. When there is something newer you get two rows: **Update ESH** and **Update ESH, leave esh.conf alone**. Both download and run the installer of that version (`installer/install-windows.ps1` or `installer/install-linux-macos.sh`) for this config folder, which replaces `scripts/esh/`. The first one also adds the new settings to `esh.conf` and saves a backup first (see below); the second one does not touch `esh.conf`.
+ 4. When it is done the menu says so. **Restart mpv** for the new version to take effect: until then, parts of ESH that were not used yet in this session are not loaded, because they would belong to the new version. **Quit mpv** is the last row.
+ 
+-The version is known from `scripts/esh/.esh-version`, which only the installer writes. An ESH that was copied by hand shows a note instead; run the installer once and the menu works from then on. Updating from the menu needs the repository to be on GitHub (the installer is downloaded from there); for another host, run the installer yourself. **Open changelog** opens the commit list of the repository in your browser.
++The version is known from `scripts/esh/.esh-version`, which only the installer writes. An ESH that was copied by hand shows a note instead; run the installer once and the menu works from then on. Updating from the menu needs the repository to be on GitHub (the installer is downloaded from there); for another host, run the installer yourself. **Open changelog** opens the Releases page of the repository in your browser.
+ 
+ ### New settings after an update
+ 
+@@ -38,7 +38,7 @@ What you miss is seeing the new settings, with their comments, in your file. So
+ 
+ Answer no to the first and nothing changes (you will be asked again at the next update that has the same missing settings). With `-Yes` / `--yes` it adds the settings and makes the backup without asking; `-NoMergeConfig` / `--no-merge-config` skips the merge, and `-NoBackup` / `--no-backup` skips only the backup. `-OverwriteConfig` / `--overwrite-config` is the other way round: it replaces your file with the default one, always saving the old file as `.bak` first.
+ 
+-Run the installer again whenever you want to update. It compares the installed version with the repository and does nothing when you are up to date.
++Run the installer again whenever you want to update. It compares the installed version with the latest release and does nothing when you are up to date.
+ 
+ | | Windows | Linux / macOS |
+ |---|---|---|
+@@ -48,7 +48,7 @@ Run the installer again whenever you want to update. It compares the installed v
+ | Never ask (scripts) | `-Yes` | `--yes` |
+ | Reinstall | `-Force` | `--force` |
+ | Reset `esh.conf` to the defaults (the old file is saved as `.bak`) | `-OverwriteConfig` | `--overwrite-config` |
+-| Another repository, branch or tag | `-Repo URL -Ref NAME` | `--repo URL --ref NAME` |
++| Another repository, or a branch or tag instead of the latest release (`main`: the newest code) | `-Repo URL -Ref NAME` | `--repo URL --ref NAME` |
+ | Use a zip even when git is installed | `-NoGit` | `--no-git` |
+ | Language of the messages | `-Lang CODE` | `--lang CODE` |
+ | Only check the programs ESH can use | `-Deps` | `--deps` |
+diff --git a/docs/readme/README.be.md b/docs/readme/README.be.md
+index 0964e73..0c37cdf 100644
+--- a/docs/readme/README.be.md
++++ b/docs/readme/README.be.md
+@@ -56,7 +56,7 @@
+ 
+ | Сістэма | Спампаваць | Запуск |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (трымайце абодва файлы ў адной папцы) | двойчы пстрыкніце `.bat` |
++| Windows | `install-windows.zip` | двойчы пстрыкніце `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Усталёўшчык знаходзіць папку налад mpv (у Windows таксама партатыўны mpv; калі іх некалькі, пытаецца), спампоўвае найноўшы ESH і ўсталёўвае яго. **Запусціце яго зноў, каб абнавіць**: налады захоўваюцца (новыя дадаюцца толькі пасля пытання). Ён таксама паведамляе, якіх неабавязковых праграм не хапае і як іх усталяваць. Абнавіцца можна і з плэера: **Alt+m, Абнаўленне**. З ключом `--check` (Windows: `-Check`) усталёўшчык толькі праверыць абнаўленні. Падрабязней у [Installation](../Installation.md).
+diff --git a/docs/readme/README.bg.md b/docs/readme/README.bg.md
+index b806318..9e7f781 100644
+--- a/docs/readme/README.bg.md
++++ b/docs/readme/README.bg.md
+@@ -56,7 +56,7 @@
+ 
+ | Система | Изтегляне | Стартиране |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (дръжте двата файла в една папка) | щракнете два пъти върху `.bat` |
++| Windows | `install-windows.zip` | щракнете два пъти върху `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Инсталаторът намира папката с настройки на mpv (в Windows и преносим mpv; ако са няколко, пита), изтегля най-новия ESH и го инсталира. **Пуснете го пак, за да обновите**: настройките се запазват (новите се добавят само след въпрос). Казва и кои незадължителни програми липсват и как да ги инсталирате. Може да обновите и от плеъра: **Alt+m, Обновяване**. С `--check` (Windows: `-Check`) инсталаторът само проверява за обновления. Повече в [Installation](../Installation.md).
+diff --git a/docs/readme/README.cs.md b/docs/readme/README.cs.md
+index 7bacd19..e5601f2 100644
+--- a/docs/readme/README.cs.md
++++ b/docs/readme/README.cs.md
+@@ -56,7 +56,7 @@ Nainstalujte **mpv 0.41 nebo novější** a pak použijte instalátor ze stránk
+ 
+ | Systém | Stáhnout | Spustit |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (mějte oba soubory ve stejné složce) | poklepejte na `.bat` |
++| Windows | `install-windows.zip` | poklepejte na `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Instalátor najde konfigurační složku mpv (ve Windows i přenosné mpv; je-li jich víc, zeptá se), stáhne nejnovější ESH a nainstaluje ho. **Aktualizaci provedete dalším spuštěním**; nastavení zůstanou (nová se přidají až po dotazu). Také oznámí, které volitelné programy chybí a jak je nainstalovat. Aktualizovat lze i z přehrávače: **Alt+m, Aktualizace**. S `--check` (Windows: `-Check`) instalátor jen zkontroluje aktualizace. Více v [Installation](../Installation.md).
+diff --git a/docs/readme/README.da.md b/docs/readme/README.da.md
+index 9ef7df5..f641291 100644
+--- a/docs/readme/README.da.md
++++ b/docs/readme/README.da.md
+@@ -56,7 +56,7 @@ Installer **mpv 0.41 eller nyere**, og brug derefter installationsprogrammet fra
+ 
+ | System | Hent | Kør |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (hav dem i samme mappe) | dobbeltklik på `.bat` |
++| Windows | `install-windows.zip` | dobbeltklik på `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Installationsprogrammet finder din mpv-konfigurationsmappe (på Windows også en bærbar mpv; er der flere, spørger det), henter den nyeste ESH og installerer den. **Kør det igen for at opdatere**; dine indstillinger bevares (nye tilføjes kun efter at have spurgt). Det fortæller også, hvilke valgfrie programmer der mangler, og hvordan de installeres. Du kan også opdatere fra afspilleren: **Alt+m, Opdatering**. Med `--check` (Windows: `-Check`) søges kun efter opdateringer. Mere i [Installation](../Installation.md).
+diff --git a/docs/readme/README.de.md b/docs/readme/README.de.md
+index e54f985..0fa5b3f 100644
+--- a/docs/readme/README.de.md
++++ b/docs/readme/README.de.md
+@@ -56,7 +56,7 @@ Installiere **mpv 0.41 oder neuer** und nutze dann das Installationsprogramm von
+ 
+ | System | Download | Ausführen |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (beide im selben Ordner lassen) | Doppelklick auf die `.bat` |
++| Windows | `install-windows.zip` | Doppelklick auf die `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Das Installationsprogramm findet deinen mpv-Konfigurationsordner (unter Windows auch ein portables mpv; bei mehreren fragt es nach), lädt das neueste ESH und installiert es. **Zum Aktualisieren einfach erneut ausführen**; deine Einstellungen bleiben (neue werden erst nach Rückfrage ergänzt). Es nennt auch fehlende optionale Programme und wie man sie installiert. Aktualisieren geht auch aus dem Player: **Alt+m, Aktualisierung**. Mit `--check` (Windows: `-Check`) wird nur nach Updates gesucht. Mehr unter [Installation](../Installation.md).
+diff --git a/docs/readme/README.el.md b/docs/readme/README.el.md
+index 6737a96..40a5b26 100644
+--- a/docs/readme/README.el.md
++++ b/docs/readme/README.el.md
+@@ -56,7 +56,7 @@
+ 
+ | Σύστημα | Λήψη | Εκτέλεση |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (κρατήστε τα στον ίδιο φάκελο) | διπλό κλικ στο `.bat` |
++| Windows | `install-windows.zip` | διπλό κλικ στο `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Το πρόγραμμα βρίσκει τον φάκελο ρυθμίσεων του mpv (στα Windows και φορητό mpv· αν είναι πολλοί, ρωτά), κατεβάζει το νεότερο ESH και το εγκαθιστά. **Εκτελέστε το ξανά για ενημέρωση**· οι ρυθμίσεις διατηρούνται (νέες προστίθενται μόνο αφού ρωτήσει). Λέει επίσης ποια προαιρετικά προγράμματα λείπουν και πώς εγκαθίστανται. Ενημέρωση γίνεται και από το mpv: **Alt+m, Ενημέρωση**. Με `--check` (Windows: `-Check`) μόνο ελέγχει. Περισσότερα στο [Installation](../Installation.md).
+diff --git a/docs/readme/README.es.md b/docs/readme/README.es.md
+index 096e837..8161201 100644
+--- a/docs/readme/README.es.md
++++ b/docs/readme/README.es.md
+@@ -56,7 +56,7 @@ Instala **mpv 0.41 o posterior** y usa el instalador de la página [Releases](..
+ 
+ | Sistema | Descarga | Ejecutar |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (guárdalos en la misma carpeta) | doble clic en el `.bat` |
++| Windows | `install-windows.zip` | doble clic en el `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ El instalador encuentra tu carpeta de configuración de mpv (en Windows también un mpv portátil; si hay varios, pregunta), descarga el ESH más reciente y lo instala. **Ejecútalo de nuevo para actualizar**; tus ajustes se conservan (los nuevos solo se añaden tras preguntar). También indica qué programas opcionales faltan y cómo instalarlos. Puedes actualizar desde el reproductor: **Alt+m, Actualización**. Con `--check` (Windows: `-Check`) solo busca actualizaciones. Más en [Installation](../Installation.md).
+diff --git a/docs/readme/README.et.md b/docs/readme/README.et.md
+index 120ceed..a2a91d6 100644
+--- a/docs/readme/README.et.md
++++ b/docs/readme/README.et.md
+@@ -56,7 +56,7 @@ Paigalda **mpv 0.41 või uuem** ja kasuta siis paigaldajat lehelt [Releases](../
+ 
+ | Süsteem | Allalaadimine | Käivitamine |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (hoia need samas kaustas) | topeltklõps failil `.bat` |
++| Windows | `install-windows.zip` | topeltklõps failil `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Paigaldaja leiab mpv seadete kausta (Windowsis ka kaasaskantava mpv; mitme korral küsib), laadib alla uusima ESH ja paigaldab selle. **Uuendamiseks käivita see uuesti**; seaded jäävad alles (uued lisatakse alles pärast küsimist). Samuti ütleb see, millised valikulised programmid puuduvad ja kuidas neid paigaldada. Uuendada saab ka pleierist: **Alt+m, Uuendamine**. Võtmega `--check` (Windows: `-Check`) otsitakse ainult uuendusi. Lähemalt: [Installation](../Installation.md).
+diff --git a/docs/readme/README.fi.md b/docs/readme/README.fi.md
+index e8acacc..4e5bfe8 100644
+--- a/docs/readme/README.fi.md
++++ b/docs/readme/README.fi.md
+@@ -56,7 +56,7 @@ Asenna **mpv 0.41 tai uudempi** ja käytä sitten asennusohjelmaa sivulta [Relea
+ 
+ | Järjestelmä | Lataa | Suorita |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (pidä ne samassa kansiossa) | kaksoisnapsauta `.bat`-tiedostoa |
++| Windows | `install-windows.zip` | kaksoisnapsauta `.bat`-tiedostoa |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Asennusohjelma löytää mpv:n asetuskansion (Windowsissa myös siirrettävän mpv:n; jos niitä on useita, se kysyy), lataa uusimman ESH:n ja asentaa sen. **Päivitä suorittamalla se uudelleen**; asetuksesi säilyvät (uudet lisätään vasta kysymisen jälkeen). Se myös kertoo puuttuvat valinnaiset ohjelmat ja niiden asennuksen. Päivittää voi myös soittimesta: **Alt+m, Päivitys**. Valitsimella `--check` (Windows: `-Check`) vain tarkistetaan päivitykset. Lisää: [Installation](../Installation.md).
+diff --git a/docs/readme/README.fr.md b/docs/readme/README.fr.md
+index 8c5048c..3ffa1a4 100644
+--- a/docs/readme/README.fr.md
++++ b/docs/readme/README.fr.md
+@@ -56,7 +56,7 @@ Installez **mpv 0.41 ou plus récent**, puis utilisez l’installateur de la pag
+ 
+ | Système | Télécharger | Lancer |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (gardez-les dans le même dossier) | double-clic sur le `.bat` |
++| Windows | `install-windows.zip` | double-clic sur le `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ L’installateur trouve votre dossier de configuration mpv (sous Windows aussi un mpv portable ; s’il y en a plusieurs, il demande), télécharge le dernier ESH et l’installe. **Relancez-le pour mettre à jour** ; vos réglages sont conservés (les nouveaux ne sont ajoutés qu’après demande). Il signale aussi les programmes facultatifs manquants et comment les installer. Mise à jour possible depuis le lecteur : **Alt+m, Mise à jour**. Avec `--check` (Windows : `-Check`), il ne fait que chercher les mises à jour. Voir [Installation](../Installation.md).
+diff --git a/docs/readme/README.hi.md b/docs/readme/README.hi.md
+index 717b969..fdbda3a 100644
+--- a/docs/readme/README.hi.md
++++ b/docs/readme/README.hi.md
+@@ -56,7 +56,7 @@
+ 
+ | सिस्टम | डाउनलोड | चलाएँ |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (दोनों को एक ही फ़ोल्डर में रखें) | `.bat` पर डबल-क्लिक करें |
++| Windows | `install-windows.zip` | `.bat` पर डबल-क्लिक करें |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ इंस्टॉलर आपका mpv कॉन्फ़िग फ़ोल्डर ढूँढता है (Windows पर पोर्टेबल mpv भी; कई हों तो पूछता है), नवीनतम ESH डाउनलोड करके इंस्टॉल करता है। **अपडेट के लिए इसे फिर चलाएँ**; आपकी सेटिंग्स बनी रहती हैं (नई सेटिंग्स पूछकर ही जुड़ती हैं)। यह गायब वैकल्पिक प्रोग्राम और उन्हें इंस्टॉल करने का तरीका भी बताता है। प्लेयर से भी अपडेट कर सकते हैं: **Alt+m, अपडेट**। `--check` (Windows: `-Check`) से केवल अपडेट की जाँच होती है। अधिक जानकारी [Installation](../Installation.md) में।
+diff --git a/docs/readme/README.hu.md b/docs/readme/README.hu.md
+index 080c951..941b379 100644
+--- a/docs/readme/README.hu.md
++++ b/docs/readme/README.hu.md
+@@ -56,7 +56,7 @@ Telepítsd az **mpv 0.41 vagy újabb** változatát, majd használd a telepítő
+ 
+ | Rendszer | Letöltés | Futtatás |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (tartsd őket egy mappában) | dupla kattintás a `.bat` fájlra |
++| Windows | `install-windows.zip` | dupla kattintás a `.bat` fájlra |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ A telepítő megkeresi az mpv beállítómappáját (Windowson a hordozható mpv-t is; ha több van, megkérdezi), letölti a legújabb ESH-t és telepíti. **Frissítéshez futtasd újra**; a beállításaid megmaradnak (az újak csak kérdés után kerülnek be). Azt is megmondja, mely választható programok hiányoznak és hogyan telepíthetők. A lejátszóból is frissíthetsz: **Alt+m, Frissítés**. A `--check` (Windows: `-Check`) kapcsolóval csak frissítést keres. Bővebben: [Installation](../Installation.md).
+diff --git a/docs/readme/README.id.md b/docs/readme/README.id.md
+index b863420..3074346 100644
+--- a/docs/readme/README.id.md
++++ b/docs/readme/README.id.md
+@@ -56,7 +56,7 @@ Pasang **mpv 0.41 atau lebih baru**, lalu gunakan pemasang dari halaman [Release
+ 
+ | Sistem | Unduh | Jalankan |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (simpan di folder yang sama) | klik ganda `.bat` |
++| Windows | `install-windows.zip` | klik ganda `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Pemasang mencari folder konfigurasi mpv (di Windows juga mpv portabel; bertanya bila ada beberapa), mengunduh ESH terbaru, dan memasangnya. **Jalankan lagi untuk memperbarui**; pengaturan Anda dipertahankan (yang baru ditambahkan hanya setelah bertanya). Ia juga memberi tahu program opsional yang belum ada dan cara memasangnya. Bisa juga memperbarui dari pemutar: **Alt+m, Pembaruan**. Dengan `--check` (Windows: `-Check`) hanya memeriksa pembaruan. Selengkapnya di [Installation](../Installation.md).
+diff --git a/docs/readme/README.it.md b/docs/readme/README.it.md
+index 22b9f8e..92b9b16 100644
+--- a/docs/readme/README.it.md
++++ b/docs/readme/README.it.md
+@@ -56,7 +56,7 @@ Installa **mpv 0.41 o successivo**, poi usa l’installer dalla pagina [Releases
+ 
+ | Sistema | Download | Esecuzione |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (tienili nella stessa cartella) | doppio clic sul `.bat` |
++| Windows | `install-windows.zip` | doppio clic sul `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ L’installer trova la cartella di configurazione di mpv (su Windows anche un mpv portatile; se sono più di una, chiede), scarica l’ultimo ESH e lo installa. **Eseguilo di nuovo per aggiornare**; le impostazioni restano (le nuove si aggiungono solo dopo conferma). Indica anche i programmi facoltativi mancanti e come installarli. Puoi aggiornare anche dal lettore: **Alt+m, Aggiornamento**. Con `--check` (Windows: `-Check`) cerca solo aggiornamenti. Altro in [Installation](../Installation.md).
+diff --git a/docs/readme/README.ja.md b/docs/readme/README.ja.md
+index 6c4c5ff..4d0157b 100644
+--- a/docs/readme/README.ja.md
++++ b/docs/readme/README.ja.md
+@@ -56,7 +56,7 @@
+ 
+ | システム | ダウンロード | 実行 |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` （同じフォルダーに置いてください） | `.bat` をダブルクリック |
++| Windows | `install-windows.zip` | `.bat` をダブルクリック |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ インストーラーは mpv の設定フォルダーを探し（Windows ではポータブル版も。複数あれば確認します）、最新の ESH をダウンロードして導入します。**更新するにはもう一度実行してください**。設定は保持されます（新しい項目は確認してから追加します）。不足している任意のプログラムとその入れ方も表示します。プレーヤーからも更新できます：**Alt+m、更新**。`--check`（Windows は `-Check`）を付けると更新の確認だけを行います。詳しくは [Installation](../Installation.md)。
+diff --git a/docs/readme/README.kk.md b/docs/readme/README.kk.md
+index d4a0bef..675bc8c 100644
+--- a/docs/readme/README.kk.md
++++ b/docs/readme/README.kk.md
+@@ -56,7 +56,7 @@
+ 
+ | Жүйе | Жүктеу | Іске қосу |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (екеуін бір қалтада ұстаңыз) | `.bat` файлын қос шертіңіз |
++| Windows | `install-windows.zip` | `.bat` файлын қос шертіңіз |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Орнатқыш mpv баптау қалтасын табады (Windows-та портативті mpv-ді де; бірнешеу болса сұрайды), ең жаңа ESH-ті жүктеп орнатады. **Жаңарту үшін оны қайта іске қосыңыз**; баптауларыңыз сақталады (жаңалары сұрағаннан кейін ғана қосылады). Қай қосымша бағдарламалар жетіспейтінін және оларды қалай орнату керегін де айтады. Ойнатқыштан да жаңартуға болады: **Alt+m, Жаңарту**. `--check` (Windows: `-Check`) тек жаңартуды тексереді. Толығырақ: [Installation](../Installation.md).
+diff --git a/docs/readme/README.ko.md b/docs/readme/README.ko.md
+index 7524181..a9fd6bc 100644
+--- a/docs/readme/README.ko.md
++++ b/docs/readme/README.ko.md
+@@ -56,7 +56,7 @@
+ 
+ | 시스템 | 다운로드 | 실행 |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (두 파일을 같은 폴더에 두세요) | `.bat` 두 번 클릭 |
++| Windows | `install-windows.zip` | `.bat` 두 번 클릭 |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ 설치 프로그램은 mpv 설정 폴더를 찾고(Windows에서는 휴대용 mpv도. 여러 개면 물어봅니다) 최신 ESH를 받아 설치합니다. **업데이트하려면 다시 실행하세요**. 설정은 유지됩니다(새 설정은 물어본 뒤에만 추가). 없는 선택 프로그램과 설치 방법도 알려 줍니다. 플레이어에서도 업데이트할 수 있습니다: **Alt+m, 업데이트**. `--check`(Windows: `-Check`)를 붙이면 업데이트 확인만 합니다. 자세한 내용은 [Installation](../Installation.md).
+diff --git a/docs/readme/README.lt.md b/docs/readme/README.lt.md
+index df1a833..d898134 100644
+--- a/docs/readme/README.lt.md
++++ b/docs/readme/README.lt.md
+@@ -56,7 +56,7 @@ Vertimas užvedus ir automatinis vertimas veikia be paskyros: numatytoji paslaug
+ 
+ | Sistema | Atsisiųsti | Paleisti |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (laikykite abu viename aplanke) | dukart spustelėkite `.bat` |
++| Windows | `install-windows.zip` | dukart spustelėkite `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Diegimo programa randa mpv nustatymų aplanką (Windows sistemoje ir nešiojamąjį mpv; jei jų keli, paklausia), atsisiunčia naujausią ESH ir įdiegia. **Norėdami atnaujinti, paleiskite ją dar kartą**; nustatymai išlieka (nauji pridedami tik paklausus). Ji taip pat praneša, kurių pasirenkamų programų trūksta ir kaip jas įdiegti. Atnaujinti galima ir iš grotuvo: **Alt+m, Atnaujinimas**. Su `--check` (Windows: `-Check`) tik tikrinami atnaujinimai. Daugiau: [Installation](../Installation.md).
+diff --git a/docs/readme/README.lv.md b/docs/readme/README.lv.md
+index 439f575..5f676ed 100644
+--- a/docs/readme/README.lv.md
++++ b/docs/readme/README.lv.md
+@@ -56,7 +56,7 @@ Instalējiet **mpv 0.41 vai jaunāku** un izmantojiet instalētāju no lapas [Re
+ 
+ | Sistēma | Lejupielāde | Palaišana |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (turiet abus vienā mapē) | veiciet dubultklikšķi uz `.bat` |
++| Windows | `install-windows.zip` | veiciet dubultklikšķi uz `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Instalētājs atrod mpv konfigurācijas mapi (Windows arī pārnēsājamo mpv; ja to ir vairāki, pajautā), lejupielādē jaunāko ESH un instalē to. **Lai atjauninātu, palaidiet to vēlreiz**; iestatījumi saglabājas (jaunus pievieno tikai pēc jautājuma). Tas arī pasaka, kuru izvēles programmu trūkst un kā tās instalēt. Atjaunināt var arī no atskaņotāja: **Alt+m, Atjaunināšana**. Ar `--check` (Windows: `-Check`) tikai meklē atjauninājumus. Vairāk: [Installation](../Installation.md).
+diff --git a/docs/readme/README.nl.md b/docs/readme/README.nl.md
+index 8f6000d..266908e 100644
+--- a/docs/readme/README.nl.md
++++ b/docs/readme/README.nl.md
+@@ -56,7 +56,7 @@ Installeer **mpv 0.41 of nieuwer** en gebruik dan het installatieprogramma van d
+ 
+ | Systeem | Downloaden | Uitvoeren |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (houd ze in dezelfde map) | dubbelklik op de `.bat` |
++| Windows | `install-windows.zip` | dubbelklik op de `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Het installatieprogramma vindt je mpv-configuratiemap (op Windows ook een draagbare mpv; bij meerdere vraagt het), downloadt de nieuwste ESH en installeert die. **Voer het opnieuw uit om bij te werken**; je instellingen blijven behouden (nieuwe worden pas na een vraag toegevoegd). Het meldt ook welke optionele programma’s ontbreken en hoe je ze installeert. Bijwerken kan ook vanuit de speler: **Alt+m, Bijwerken**. Met `--check` (Windows: `-Check`) wordt alleen op updates gecontroleerd. Meer in [Installation](../Installation.md).
+diff --git a/docs/readme/README.pl.md b/docs/readme/README.pl.md
+index 9a0b16d..bd33410 100644
+--- a/docs/readme/README.pl.md
++++ b/docs/readme/README.pl.md
+@@ -56,7 +56,7 @@ Zainstaluj **mpv 0.41 lub nowszy**, a potem użyj instalatora ze strony [Release
+ 
+ | System | Pobierz | Uruchom |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (trzymaj oba w jednym folderze) | kliknij dwukrotnie `.bat` |
++| Windows | `install-windows.zip` | kliknij dwukrotnie `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Instalator znajduje folder konfiguracji mpv (w Windows także przenośne mpv; gdy jest ich kilka, pyta), pobiera najnowszy ESH i instaluje go. **Uruchom go ponownie, aby zaktualizować**; ustawienia zostają (nowe są dodawane dopiero po pytaniu). Podaje też, których programów opcjonalnych brakuje i jak je zainstalować. Aktualizować można też z odtwarzacza: **Alt+m, Aktualizacja**. Z `--check` (Windows: `-Check`) tylko sprawdza aktualizacje. Więcej w [Installation](../Installation.md).
+diff --git a/docs/readme/README.pt-pt.md b/docs/readme/README.pt-pt.md
+index ec51c6f..7c2eeea 100644
+--- a/docs/readme/README.pt-pt.md
++++ b/docs/readme/README.pt-pt.md
+@@ -56,7 +56,7 @@ Instale o **mpv 0.41 ou mais recente** e use o instalador da página [Releases](
+ 
+ | Sistema | Transferir | Executar |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (mantenha-os na mesma pasta) | duplo clique no `.bat` |
++| Windows | `install-windows.zip` | duplo clique no `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ O instalador encontra a pasta de configuração do mpv (no Windows também um mpv portátil; se houver vários, pergunta), transfere o ESH mais recente e instala-o. **Volte a executá-lo para atualizar**; as definições mantêm-se (as novas só são acrescentadas depois de perguntar). Também indica os programas opcionais em falta e como os instalar. Pode atualizar a partir do leitor: **Alt+m, Atualização**. Com `--check` (Windows: `-Check`) apenas procura atualizações. Mais em [Installation](../Installation.md).
+diff --git a/docs/readme/README.pt.md b/docs/readme/README.pt.md
+index 7d88cbe..c0edf2c 100644
+--- a/docs/readme/README.pt.md
++++ b/docs/readme/README.pt.md
+@@ -56,7 +56,7 @@ Instale o **mpv 0.41 ou mais novo** e use o instalador da página [Releases](../
+ 
+ | Sistema | Baixar | Executar |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (mantenha-os na mesma pasta) | clique duas vezes no `.bat` |
++| Windows | `install-windows.zip` | clique duas vezes no `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ O instalador encontra a pasta de configuração do mpv (no Windows também um mpv portátil; se houver vários, ele pergunta), baixa o ESH mais recente e instala. **Execute-o de novo para atualizar**; suas configurações são mantidas (as novas só entram depois de perguntar). Ele também avisa quais programas opcionais faltam e como instalá-los. Dá para atualizar pelo player: **Alt+m, Atualização**. Com `--check` (Windows: `-Check`) ele só procura atualizações. Mais em [Installation](../Installation.md).
+diff --git a/docs/readme/README.ro.md b/docs/readme/README.ro.md
+index 8974cd6..440defe 100644
+--- a/docs/readme/README.ro.md
++++ b/docs/readme/README.ro.md
+@@ -56,7 +56,7 @@ Instalați **mpv 0.41 sau mai nou**, apoi folosiți programul de instalare de pe
+ 
+ | Sistem | Descărcare | Rulare |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (păstrați-le în același dosar) | dublu clic pe `.bat` |
++| Windows | `install-windows.zip` | dublu clic pe `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Programul de instalare găsește dosarul de configurare mpv (pe Windows și un mpv portabil; dacă sunt mai multe, întreabă), descarcă cel mai nou ESH și îl instalează. **Rulați-l din nou pentru actualizare**; setările se păstrează (cele noi se adaugă doar după întrebare). Spune și ce programe opționale lipsesc și cum se instalează. Puteți actualiza și din player: **Alt+m, Actualizare**. Cu `--check` (Windows: `-Check`) doar caută actualizări. Detalii în [Installation](../Installation.md).
+diff --git a/docs/readme/README.ru.md b/docs/readme/README.ru.md
+index 9187846..3893bb0 100644
+--- a/docs/readme/README.ru.md
++++ b/docs/readme/README.ru.md
+@@ -56,7 +56,7 @@
+ 
+ | Система | Скачать | Запуск |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (держите оба файла в одной папке) | дважды щёлкните по `.bat` |
++| Windows | `install-windows.zip` | дважды щёлкните по `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Установщик находит папку настроек mpv (в Windows также портативный mpv; если их несколько, спрашивает), скачивает новейшую версию ESH и устанавливает её. **Запустите его снова, чтобы обновить**: настройки сохраняются (новые добавляются только после вопроса). Он также сообщает, каких необязательных программ не хватает и как их установить. Обновиться можно и из плеера: **Alt+m, Обновление**. С ключом `--check` (Windows: `-Check`) установщик только проверит обновления. Подробнее в разделе [Installation](../Installation.md).
+diff --git a/docs/readme/README.sv.md b/docs/readme/README.sv.md
+index 910584e..f3e900a 100644
+--- a/docs/readme/README.sv.md
++++ b/docs/readme/README.sv.md
+@@ -56,7 +56,7 @@ Installera **mpv 0.41 eller senare** och använd sedan installationsprogrammet f
+ 
+ | System | Hämta | Kör |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (ha dem i samma mapp) | dubbelklicka på `.bat` |
++| Windows | `install-windows.zip` | dubbelklicka på `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Installationsprogrammet hittar din mpv-konfigurationsmapp (på Windows även en portabel mpv; finns flera frågar det), hämtar senaste ESH och installerar. **Kör det igen för att uppdatera**; dina inställningar behålls (nya läggs till först efter en fråga). Det talar också om vilka valfria program som saknas och hur de installeras. Du kan även uppdatera från spelaren: **Alt+m, Uppdatering**. Med `--check` (Windows: `-Check`) söker det bara efter uppdateringar. Mer i [Installation](../Installation.md).
+diff --git a/docs/readme/README.th.md b/docs/readme/README.th.md
+index 1b6c621..5ea81b2 100644
+--- a/docs/readme/README.th.md
++++ b/docs/readme/README.th.md
+@@ -56,7 +56,7 @@
+ 
+ | ระบบ | ดาวน์โหลด | เรียกใช้ |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (เก็บไว้ในโฟลเดอร์เดียวกัน) | ดับเบิลคลิกไฟล์ `.bat` |
++| Windows | `install-windows.zip` | ดับเบิลคลิกไฟล์ `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ ตัวติดตั้งจะค้นหาโฟลเดอร์ตั้งค่า mpv (บน Windows รวมถึง mpv แบบพกพา หากมีหลายที่จะถาม) ดาวน์โหลด ESH ล่าสุดแล้วติดตั้ง **เรียกใช้อีกครั้งเพื่ออัปเดต** การตั้งค่าของคุณยังอยู่ (รายการใหม่จะเพิ่มหลังถามก่อนเท่านั้น) และยังบอกว่าโปรแกรมเสริมใดยังขาดและติดตั้งอย่างไร อัปเดตจากเครื่องเล่นได้ด้วย: **Alt+m, อัปเดต** เติม `--check` (Windows: `-Check`) เพื่อตรวจหาอัปเดตอย่างเดียว อ่านเพิ่มที่ [Installation](../Installation.md)
+diff --git a/docs/readme/README.tr.md b/docs/readme/README.tr.md
+index af7e830..565fdca 100644
+--- a/docs/readme/README.tr.md
++++ b/docs/readme/README.tr.md
+@@ -56,7 +56,7 @@
+ 
+ | Sistem | İndir | Çalıştır |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (ikisini aynı klasörde tutun) | `.bat` dosyasına çift tıklayın |
++| Windows | `install-windows.zip` | `.bat` dosyasına çift tıklayın |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Yükleyici mpv yapılandırma klasörünüzü bulur (Windows’ta taşınabilir mpv’yi de; birden fazlaysa sorar), en yeni ESH’yi indirip kurar. **Güncellemek için yeniden çalıştırın**; ayarlarınız korunur (yenileri yalnızca sorduktan sonra eklenir). Eksik isteğe bağlı programları ve nasıl kurulacaklarını da söyler. Oynatıcıdan da güncelleyebilirsiniz: **Alt+m, Güncelleme**. `--check` (Windows: `-Check`) yalnızca güncelleme arar. Ayrıntılar: [Installation](../Installation.md).
+diff --git a/docs/readme/README.uk.md b/docs/readme/README.uk.md
+index 9ce01ae..bd55fc0 100644
+--- a/docs/readme/README.uk.md
++++ b/docs/readme/README.uk.md
+@@ -56,7 +56,7 @@
+ 
+ | Система | Завантажити | Запуск |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (тримайте обидва файли в одній теці) | двічі клацніть `.bat` |
++| Windows | `install-windows.zip` | двічі клацніть `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Інсталятор знаходить теку налаштувань mpv (у Windows також портативний mpv; якщо їх кілька, запитує), завантажує найновішу ESH і встановлює її. **Запустіть його знову, щоб оновити**: налаштування зберігаються (нові додаються лише після запиту). Він також повідомляє, яких необов’язкових програм бракує і як їх установити. Оновитися можна й із плеєра: **Alt+m, Оновлення**. З ключем `--check` (Windows: `-Check`) інсталятор лише перевірить оновлення. Докладніше в [Installation](../Installation.md).
+diff --git a/docs/readme/README.vi.md b/docs/readme/README.vi.md
+index 4c74dc0..ca4f887 100644
+--- a/docs/readme/README.vi.md
++++ b/docs/readme/README.vi.md
+@@ -56,7 +56,7 @@ Cài **mpv 0.41 trở lên**, rồi dùng trình cài đặt từ trang [Release
+ 
+ | Hệ điều hành | Tải về | Chạy |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` (để chung một thư mục) | nhấp đúp vào `.bat` |
++| Windows | `install-windows.zip` | nhấp đúp vào `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ Trình cài đặt tìm thư mục cấu hình mpv (trên Windows cả mpv bản portable; nếu có nhiều sẽ hỏi), tải ESH mới nhất và cài đặt. **Chạy lại để cập nhật**; cài đặt của bạn được giữ (mục mới chỉ thêm sau khi hỏi). Nó cũng cho biết chương trình tùy chọn nào còn thiếu và cách cài. Bạn cũng có thể cập nhật từ trình phát: **Alt+m, Cập nhật**. Thêm `--check` (Windows: `-Check`) để chỉ kiểm tra cập nhật. Xem thêm tại [Installation](../Installation.md).
+diff --git a/docs/readme/README.zh-tw.md b/docs/readme/README.zh-tw.md
+index 3bd3118..02ed4da 100644
+--- a/docs/readme/README.zh-tw.md
++++ b/docs/readme/README.zh-tw.md
+@@ -56,7 +56,7 @@
+ 
+ | 系統 | 下載 | 執行 |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` （請放在同一資料夾） | 按兩下 `.bat` |
++| Windows | `install-windows.zip` | 按兩下 `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ 安裝程式會找到 mpv 設定資料夾（Windows 上包含可攜版 mpv；有多個時會詢問），下載最新的 ESH 並安裝。**再次執行即可更新**；你的設定會保留（新設定詢問後才加入）。它也會指出缺少哪些選用程式及安裝方法。也可在播放器中更新：**Alt+m，更新**。加上 `--check`（Windows：`-Check`）則只檢查更新。詳見 [Installation](../Installation.md)。
+diff --git a/docs/readme/README.zh.md b/docs/readme/README.zh.md
+index adf00cc..a7fd886 100644
+--- a/docs/readme/README.zh.md
++++ b/docs/readme/README.zh.md
+@@ -56,7 +56,7 @@
+ 
+ | 系统 | 下载 | 运行 |
+ |---|---|---|
+-| Windows | `install-windows.bat`, `install-windows.ps1` （请放在同一文件夹） | 双击 `.bat` |
++| Windows | `install-windows.zip` | 双击 `.bat` |
+ | Linux / macOS | `install-linux-macos.sh` | `bash install-linux-macos.sh` |
+ 
+ 安装程序会找到 mpv 配置文件夹（Windows 上包括便携版 mpv；有多个时会询问），下载最新的 ESH 并安装。**再次运行即可更新**；你的设置会保留（新设置询问后才添加）。它还会指出缺少哪些可选程序及安装方法。也可在播放器中更新：**Alt+m，更新**。加上 `--check`（Windows：`-Check`）则只检查更新。详见 [Installation](../Installation.md)。
+diff --git a/installer/install-linux-macos.sh b/installer/install-linux-macos.sh
+index 86ab321..d1abc19 100755
+--- a/installer/install-linux-macos.sh
++++ b/installer/install-linux-macos.sh
+@@ -20,12 +20,14 @@
+ #   --lang CODE         language of the messages, e.g. de or pt-pt (default: the language of your system)
+ #   --deps              only check the programs ESH can use and tell how to install the missing ones
+ #   --repo URL          another repository (default: the one below, or $ESH_REPO)
+-#   --ref NAME          a branch or tag (default: the repository's default branch, or $ESH_REF)
++#   --ref NAME          a branch or tag instead of the latest release (or $ESH_REF), e.g. main
+ #   --no-git            download a zip even when git is installed
+ #   -h, --help          this text
+ 
+ REPO_URL="${ESH_REPO:-https://github.com/Tsune-Reient/ESH}"
+ REF="${ESH_REF:-}"
++[ "$REF" != release ] || REF=""    # ("release": the latest release, as with no --ref)
++TRACK=""                            # what .esh-version follows: "release", or the --ref
+ 
+ TARGET_ARG=""; CHECK=""; YES=""; FORCE=""; OVERWRITE_CONF=""; NO_GIT=""; NO_MERGE=""; NO_BACKUP=""; DEPS_ONLY=""; UI_LANG=""
+ 
+@@ -431,6 +433,28 @@ PYEOF
+ 
+ # ---- getting ESH ------------------------------------------------------------------------------------
+ 
++latest_release() {                   # the tag of the latest release
++    local parts out
++    parts="$(github_parts)"
++    if [ -z "$parts" ]; then         # (not on GitHub: the highest version tag)
++        out="$(git ls-remote --tags --refs "$REPO_URL" 2>/dev/null | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+([.][0-9]+)*$' | sort -V | tail -n 1)"
++    elif have curl; then             # (the address redirects to the release; no API limit)
++        out="$(curl -fsSLI --connect-timeout 15 --retry 2 -o /dev/null -w '%{url_effective}' "https://github.com/$parts/releases/latest" 2>/dev/null)"
++        case "$out" in */releases/tag/*) out="${out##*/}" ;; *) out="" ;; esac
++    else
++        http_get "https://api.github.com/repos/$parts/releases/latest" "$TMP/release.json" 2>/dev/null || return 1
++        out="$(sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' "$TMP/release.json" | head -n 1)"
++    fi
++    [ -n "$out" ] || return 1
++    printf '%s' "$out"
++}
++
++use_release() {                      # without --ref, REF becomes the latest release
++    TRACK="${REF:-release}"
++    [ -z "$REF" ] || return 0
++    REF="$(latest_release)" || die "$(t "Could not reach the repository (%s). Check your internet connection." "$REPO_URL") (--ref main)"
++}
++
+ remote_commit() {
+     local out="" ref
+     if use_git; then
+@@ -501,7 +525,7 @@ install_files() {                    # install_files TARGET COMMIT
+     rm -rf "$stage" "$old"
+     cp -R "$SRC/scripts/esh" "$stage" || die "$(t "Cannot write to %s" "$target")"
+     find "$stage" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null
+-    printf 'commit=%s\nrepo=%s\nref=%s\ninstalled=%s\n' "$commit" "$REPO_URL" "${REF:-HEAD}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$stage/.esh-version"
++    printf 'commit=%s\nrepo=%s\nref=%s\ninstalled=%s\n' "$commit" "$REPO_URL" "$TRACK" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$stage/.esh-version"
+     # (the staging folders are outside scripts/ so mpv never loads a half-copied script)
+     [ ! -e "$target/scripts/esh" ] || mv "$target/scripts/esh" "$old" || die "$(t "Cannot write to %s" "$target/scripts/esh")"
+     mv "$stage" "$target/scripts/esh" || { [ ! -e "$old" ] || mv "$old" "$target/scripts/esh"; die "$(t "Cannot write to %s" "$target/scripts/esh")"; }
+@@ -587,6 +611,7 @@ if [ -n "$CHECK" ]; then
+         done
+     fi
+     [ ${#targets[@]} -gt 0 ] || { say "$(t "ESH is not installed.")"; exit 2; }
++    use_release
+     remote="$(remote_commit)" || die "$(t "Could not reach the repository (%s). Check your internet connection." "$REPO_URL")"
+     status=0
+     for dir in "${targets[@]}"; do
+@@ -603,6 +628,7 @@ choose_target
+ [ -n "$TARGET" ] || exit 1
+ say "$(t "Installing into: %s" "${BOLD}$TARGET${RESET}")"
+ 
++use_release
+ remote="$(remote_commit)" || die "$(t "Could not reach the repository (%s). Check your internet connection." "$REPO_URL")"
+ local_c="$(esh_commit_in "$TARGET")"
+ 
+diff --git a/installer/install-windows.ps1 b/installer/install-windows.ps1
+index 39c3d58..e4b287b 100644
+--- a/installer/install-windows.ps1
++++ b/installer/install-windows.ps1
+@@ -32,7 +32,7 @@
+ .PARAMETER Repo
+   Another repository (default: the one set below, or the ESH_REPO environment variable).
+ .PARAMETER Ref
+-  A branch or tag (default: the repository's default branch, or the ESH_REF environment variable).
++  A branch or tag instead of the latest release (or the ESH_REF environment variable), e.g. main.
+ .PARAMETER NoGit
+   Download a zip even when git is installed.
+ #>
+@@ -61,6 +61,8 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::S
+ 
+ if (-not $Repo) { $Repo = if ($env:ESH_REPO) { $env:ESH_REPO } else { $DefaultRepo } }
+ if (-not $Ref)  { $Ref  = $env:ESH_REF }
++if ($Ref -eq 'release') { $Ref = '' }    # (the latest release, as with no -Ref)
++$script:Track = ''                      # what .esh-version follows: 'release', or the -Ref
+ $Repo = $Repo.TrimEnd('/')
+ 
+ function Say([string]$t)  { Write-Host $t }
+@@ -430,6 +432,32 @@ function Get-GitHubParts {
+     return ''
+ }
+ 
++# The tag of the latest release
++function Get-LatestRelease {
++    $parts = Get-GitHubParts
++    if (-not $parts) {              # (not on GitHub: the highest version tag)
++        $tags = @(& git ls-remote --tags --refs $Repo 2>$null | ForEach-Object { ($_ -split 'refs/tags/')[-1] } |
++            Where-Object { $_ -match '^v\d+(\.\d+){0,3}$' } | Sort-Object { [version](($_.Substring(1) + '.0') -replace '^(\d+(\.\d+){0,3}).*', '$1') })
++        if ($tags.Count -gt 0) { return $tags[-1] }
++        return ''
++    }
++    try {
++        # (the address redirects to the release; no API limit)
++        $r = Invoke-WebRequest -Uri "https://github.com/$parts/releases/latest" -Method Head -UseBasicParsing -Headers @{ 'User-Agent' = 'esh-installer' }
++        $uri = if ($r.BaseResponse.ResponseUri) { $r.BaseResponse.ResponseUri } else { $r.BaseResponse.RequestMessage.RequestUri }
++        if ([string]$uri -match '/releases/tag/([^/]+)$') { return $Matches[1] }
++    } catch { }
++    return ''
++}
++
++# Without -Ref, $Ref becomes the latest release
++function Use-Release {
++    $script:Track = if ($Ref) { $Ref } else { 'release' }
++    if ($Ref) { return }
++    $script:Ref = Get-LatestRelease
++    if (-not $script:Ref) { Fail ((T 'Could not reach the repository (%s). Check your internet connection.' $Repo) + ' (-Ref main)') }
++}
++
+ function Get-RemoteCommit {
+     $out = ''
+     if (Test-Git) {
+@@ -514,8 +542,7 @@ function Install-Files([string]$target, [string]$commit) {
+     catch { Fail (T 'Cannot write to %s' $target) }
+     Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+ 
+-    $refText = if ($Ref) { $Ref } else { 'HEAD' }
+-    $version = "commit=$commit`nrepo=$Repo`nref=$refText`ninstalled=" + (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') + "`n"
++    $version = "commit=$commit`nrepo=$Repo`nref=$($script:Track)`ninstalled=" + (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') + "`n"
+     [IO.File]::WriteAllText((Join-Path $stage '.esh-version'), $version, (New-Object Text.UTF8Encoding $false))
+ 
+     $live = Join-Path $scripts 'esh'
+@@ -620,6 +647,7 @@ try {
+             $targets = @($script:Candidates | Where-Object { Get-EshCommit $_.Path } | ForEach-Object { $_.Path })
+         }
+         if ($targets.Count -eq 0) { Say (T 'ESH is not installed.'); exit 2 }
++        Use-Release
+         $remote = Get-RemoteCommit
+         if (-not $remote) { Fail (T 'Could not reach the repository (%s). Check your internet connection.' $Repo) }
+         $status = 0
+@@ -638,6 +666,7 @@ try {
+     $target = $script:Target
+     Say (T 'Installing into: %s' $target)
+ 
++    Use-Release
+     $remote = Get-RemoteCommit
+     if (-not $remote) { Fail (T 'Could not reach the repository (%s). Check your internet connection.' $Repo) }
+     $localCommit = Get-EshCommit $target
+diff --git a/scripts/esh/modules/update.lua b/scripts/esh/modules/update.lua
+index 646bc9c..91bab91 100644
+--- a/scripts/esh/modules/update.lua
++++ b/scripts/esh/modules/update.lua
+@@ -1,7 +1,7 @@
+ -- The "Update" page of the settings menu: tells which version of ESH is installed, asks the repository for a
+--- newer one and, on request, runs the installer of the repository (installer/install-*) to replace scripts/esh.
++-- newer release and, on request, runs the installer of the repository (installer/install-*) to replace scripts/esh.
+ -- It works for an ESH that the installer put there: the installer leaves scripts/esh/.esh-version behind (the
+--- commit, the repository and the branch). Loaded by settings.lua the first time the page is opened.
++-- commit, the repository and what it follows: "release", or a branch or tag). Loaded by settings.lua the first time the page is opened.
+ local shared = ...
+ local mp, options, feature, sys, trim, curl_failure = shared.mp, shared.options, shared.feature, shared.sys, shared.trim, shared.curl_failure
+ local runtime = shared.state
+@@ -10,12 +10,13 @@ local tr, trf = feature.tr, feature.trf
+ local update = {}
+ feature.update = update
+ 
+--- (GitHub's two hosts: the version of a branch, and the installer files)
+-local API_BASE, RAW_BASE = "https://api.github.com", "https://raw.githubusercontent.com"
++-- (GitHub's hosts: a commit, the installer files, the latest release)
++local API_BASE, RAW_BASE, WEB_BASE = "https://api.github.com", "https://raw.githubusercontent.com", "https://github.com"
+ 
+ local state = {
+     installed = nil, -- {commit, repo, ref, installed} of scripts/esh/.esh-version
+     latest = nil,    -- the newest commit found by the last check
++    tag = nil,       -- the release it belongs to (when following releases)
+     busy = nil,      -- "check" or "update" while it runs
+     message = nil, bad = false,
+     finished = false, -- updated: scripts/esh holds a newer version than the one running
+@@ -27,7 +28,8 @@ local function read_installed()
+     local info = {}
+     for key, value in text:gmatch("([%w_]+)=([^\r\n]*)") do info[key] = trim(value) end
+     if not (info.commit and info.commit:match("^%x+$")) then return nil end
+-    if (info.ref or "") == "" then info.ref = "HEAD" end
++    -- ("HEAD" is what installers wrote before there were releases)
++    if (info.ref or "") == "" or info.ref == "HEAD" then info.ref = "release" end
+     return info
+ end
+ 
+@@ -47,7 +49,18 @@ local function last_line(text)
+     return found and found:sub(1, 160) or nil
+ end
+ 
+--- Asks the repository for the newest commit of the branch. done() is called once, on the main thread.
++local function curl_args(url, extra)
++    local args = {"curl", "--disable", "--silent", "--show-error", "--location", "--max-redirs", "3",
++        "--connect-timeout", "5", "--max-time", "15", "--proto", "=http,https",
++        "--header", "User-Agent: " .. (feature.user_agent or "ESH for mpv")}
++    for _, arg in ipairs(extra) do args[#args + 1] = arg end
++    if options.curl_ssl_no_revoke then table.insert(args, 3, "--ssl-no-revoke") end
++    args[#args + 1] = "--url"; args[#args + 1] = url
++    return args
++end
++
++-- Asks the repository for the newest release (or the newest commit of the --ref the installer was given).
++-- done() is called once, on the main thread.
+ function update.check(done)
+     if state.busy then return end
+     local info = read_installed()
+@@ -55,6 +68,7 @@ function update.check(done)
+     state.message, state.bad = nil, false
+     if not info or not info.repo or info.repo == "" then done(); return end
+     state.busy = "check"
++    local released = info.ref == "release"
+     local function finish(commit, err)
+         state.busy = nil
+         if commit then state.latest = commit
+@@ -63,38 +77,56 @@ function update.check(done)
+     end
+     local owner, name = github_parts(info.repo)
+     if owner then
+-        local url = ("%s/repos/%s/%s/commits/%s"):format(API_BASE, owner, name, info.ref)
+-        local args = {"curl", "--disable", "--silent", "--show-error", "--location", "--max-redirs", "3",
+-            "--connect-timeout", "5", "--max-time", "15", "--proto", "=http,https",
+-            "--header", "User-Agent: " .. (feature.user_agent or "ESH for mpv"),
+-            "--header", "Accept: application/vnd.github.sha",
+-            "--write-out", sys.windows and "\\n%{http_code}" or "\n%{http_code}"}
+-        if options.curl_ssl_no_revoke then table.insert(args, 3, "--ssl-no-revoke") end
+-        args[#args + 1] = "--url"; args[#args + 1] = url
+-        mp.command_native_async(sys.process(args), function(success, result)
+-            if not success or not result then finish(nil, tr("Could not ask the repository.")); return end
+-            if result.status ~= 0 then finish(nil, curl_failure(result)); return end
+-            local body, status = (result.stdout or ""):match("^(.*)\n(%d%d%d)$")
+-            body = trim(body or "")
+-            if tonumber(status) == 200 and body:match("^%x+$") and #body >= 7 then finish(body); return end
+-            finish(nil, trf("The repository answered %s.", tostring(status or "?")) ..
+-                (tonumber(status) == 404 and (" " .. tr("Is it public?")) or ""))
+-        end)
++        -- curl with the HTTP status on a last line; then(body) on 200
++        local function ask(url, extra, next_step)
++            extra[#extra + 1] = "--write-out"
++            extra[#extra + 1] = sys.windows and "\\n%{http_code} %{url_effective}" or "\n%{http_code} %{url_effective}"
++            mp.command_native_async(sys.process(curl_args(url, extra)), function(success, result)
++                if not success or not result then finish(nil, tr("Could not ask the repository.")); return end
++                if result.status ~= 0 then finish(nil, curl_failure(result)); return end
++                local body, status, final = (result.stdout or ""):match("^(.*)\n(%d%d%d) (%S*)%s*$")
++                if tonumber(status) == 200 then next_step(trim(body), final); return end
++                finish(nil, trf("The repository answered %s.", tostring(status or "?")) ..
++                    (tonumber(status) == 404 and (" " .. tr("Is it public?")) or ""))
++            end)
++        end
++        local function ask_commit(ref)
++            ask(("%s/repos/%s/%s/commits/%s"):format(API_BASE, owner, name, ref),
++                {"--header", "Accept: application/vnd.github.sha"}, function(body)
++                    if body:match("^%x+$") and #body >= 7 then finish(body)
++                    else finish(nil, tr("Could not ask the repository.")) end
++                end)
++        end
++        if not released then ask_commit(info.ref); return end
++        -- (the address redirects to the latest release)
++        ask(("%s/%s/%s/releases/latest"):format(WEB_BASE, owner, name), {"--head", "--output", sys.windows and "NUL" or "/dev/null"},
++            function(_, final)
++                local tag = final:match("/releases/tag/([%w%._%-]+)$")
++                if not tag then finish(nil, tr("Could not ask the repository.")); return end
++                state.tag = tag
++                ask_commit(tag)
++            end)
+     else
+         -- (not on GitHub: ask git)
+-        local refs = info.ref == "HEAD" and {"HEAD"} or {"refs/heads/" .. info.ref, "refs/tags/" .. info.ref .. "^{}", "refs/tags/" .. info.ref}
+-        local args = {"git", "ls-remote", info.repo}
+-        for _, ref in ipairs(refs) do args[#args + 1] = ref end
++        local args = released and {"git", "ls-remote", "--tags", "--refs", info.repo} or {"git", "ls-remote", info.repo,
++            "refs/heads/" .. info.ref, "refs/tags/" .. info.ref .. "^{}", "refs/tags/" .. info.ref}
+         mp.command_native_async(sys.process(args), function(success, result)
+             if not success or not result or result.status ~= 0 then
+                 finish(nil, tr("Could not ask the repository.") .. " " .. (last_line(result and result.stderr) or ""))
+                 return
+             end
+-            local found = {}
+-            for sha, ref in (result.stdout or ""):gmatch("(%x+)%s+(%S+)") do found[ref] = sha end
+-            local commit
+-            for _, ref in ipairs(refs) do commit = commit or found[ref] end
+-            if commit then finish(commit) else finish(nil, tr("The repository has no such branch.")) end
++            local commit, best = nil, nil
++            for sha, ref in (result.stdout or ""):gmatch("(%x+)%s+(%S+)") do
++                if released then
++                    local version = ref:match("^refs/tags/v([%d%.]+)$")
++                    if version then
++                        -- (compared number by number: 1.0.10 is after 1.0.9)
++                        local key = version:gsub("%d+", function(n) return ("%08d"):format(tonumber(n)) end)
++                        if not best or key > best then best, commit, state.tag = key, sha, "v" .. version end
++                    end
++                elseif not commit or ref:sub(-3) == "^{}" then commit = sha end
++            end
++            if commit then finish(commit) else finish(nil, tr("Could not ask the repository.")) end
+         end)
+     end
+ end
+@@ -114,8 +146,9 @@ function update.run(merge, done)
+     local config_dir = (mp.command_native({"expand-path", "~~/"}) or ""):gsub("[/\\]+$", "")
+     if config_dir == "" then state.message, state.bad = tr("The installer failed."), true; done(); return end
+     local file = sys.windows and "install-windows.ps1" or "install-linux-macos.sh"
+-    local url = ("%s/%s/%s/%s/installer/%s"):format(RAW_BASE, owner, name, info.ref, file)
+-    local ref = info.ref ~= "HEAD" and info.ref or nil
++    local ref = info.ref ~= "release" and info.ref or nil
++    -- (the installer of the version being installed)
++    local url = ("%s/%s/%s/%s/installer/%s"):format(RAW_BASE, owner, name, ref or state.tag or "HEAD", file)
+     local args
+     if sys.windows then
+         local command = "$ErrorActionPreference='Stop'; "
+@@ -201,7 +234,7 @@ function update.rows(reopen, alive)
+     if info.repo and info.repo ~= "" then
+         rows[#rows + 1] = {id = "update_changelog", text = tr("Open changelog"), run = function()
+             local url = info.repo:gsub("/+$", "")
+-            if github_parts(info.repo) then url = url .. "/commits" .. (info.ref ~= "HEAD" and ("/" .. info.ref) or "") end
++            if github_parts(info.repo) then url = url .. (info.ref == "release" and "/releases" or ("/commits/" .. info.ref)) end
+             shared.open_browser(url)
+         end}
+     end
+diff --git a/tests/installer/test_installer.py b/tests/installer/test_installer.py
+index 19f71dc..64a50d7 100644
+--- a/tests/installer/test_installer.py
++++ b/tests/installer/test_installer.py
+@@ -53,6 +53,7 @@ class InstallTests:
+             shutil.copytree(os.path.join(ROOT, folder), os.path.join(self.repo, folder))
+         self.git("init", "-q")
+         self.commit()
++        self.git("tag", "v1.0.9")
+ 
+     def git(self, *args):
+         subprocess.run(["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@example.com",
+@@ -85,6 +86,8 @@ class InstallTests:
+         with open(os.path.join(self.repo, "scripts", "esh", "new.txt"), "w") as f:
+             f.write("x")
+         self.commit()
++        self.assertEqual(self.run_installer("check", "path")[0], 0)      # (not released yet: no update)
++        self.git("tag", "v1.0.10")
+         self.assertEqual(self.run_installer("check", "path")[0], 10)
+         code, out = self.run_installer("yes", "path")
+         self.assertEqual(code, 0, out)

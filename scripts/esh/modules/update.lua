@@ -1,7 +1,7 @@
 -- The "Update" page of the settings menu: tells which version of ESH is installed, asks the repository for a
--- newer one and, on request, runs the installer of the repository (installer/install-*) to replace scripts/esh.
+-- newer release and, on request, runs the installer of the repository (installer/install-*) to replace scripts/esh.
 -- It works for an ESH that the installer put there: the installer leaves scripts/esh/.esh-version behind (the
--- commit, the repository and the branch). Loaded by settings.lua the first time the page is opened.
+-- commit, the repository and what it follows: "release", or a branch or tag). Loaded by settings.lua the first time the page is opened.
 local shared = ...
 local mp, options, feature, sys, trim, curl_failure = shared.mp, shared.options, shared.feature, shared.sys, shared.trim, shared.curl_failure
 local runtime = shared.state
@@ -10,12 +10,13 @@ local tr, trf = feature.tr, feature.trf
 local update = {}
 feature.update = update
 
--- (GitHub's two hosts: the version of a branch, and the installer files)
-local API_BASE, RAW_BASE = "https://api.github.com", "https://raw.githubusercontent.com"
+-- (GitHub's hosts: a commit, the installer files, the latest release)
+local API_BASE, RAW_BASE, WEB_BASE = "https://api.github.com", "https://raw.githubusercontent.com", "https://github.com"
 
 local state = {
     installed = nil, -- {commit, repo, ref, installed} of scripts/esh/.esh-version
     latest = nil,    -- the newest commit found by the last check
+    tag = nil,       -- the release it belongs to (when following releases)
     busy = nil,      -- "check" or "update" while it runs
     message = nil, bad = false,
     finished = false, -- updated: scripts/esh holds a newer version than the one running
@@ -27,7 +28,8 @@ local function read_installed()
     local info = {}
     for key, value in text:gmatch("([%w_]+)=([^\r\n]*)") do info[key] = trim(value) end
     if not (info.commit and info.commit:match("^%x+$")) then return nil end
-    if (info.ref or "") == "" then info.ref = "HEAD" end
+    -- ("HEAD" is what installers wrote before there were releases)
+    if (info.ref or "") == "" or info.ref == "HEAD" then info.ref = "release" end
     return info
 end
 
@@ -47,7 +49,18 @@ local function last_line(text)
     return found and found:sub(1, 160) or nil
 end
 
--- Asks the repository for the newest commit of the branch. done() is called once, on the main thread.
+local function curl_args(url, extra)
+    local args = {"curl", "--disable", "--silent", "--show-error", "--location", "--max-redirs", "3",
+        "--connect-timeout", "5", "--max-time", "15", "--proto", "=http,https",
+        "--header", "User-Agent: " .. (feature.user_agent or "ESH for mpv")}
+    for _, arg in ipairs(extra) do args[#args + 1] = arg end
+    if options.curl_ssl_no_revoke then table.insert(args, 3, "--ssl-no-revoke") end
+    args[#args + 1] = "--url"; args[#args + 1] = url
+    return args
+end
+
+-- Asks the repository for the newest release (or the newest commit of the --ref the installer was given).
+-- done() is called once, on the main thread.
 function update.check(done)
     if state.busy then return end
     local info = read_installed()
@@ -55,6 +68,7 @@ function update.check(done)
     state.message, state.bad = nil, false
     if not info or not info.repo or info.repo == "" then done(); return end
     state.busy = "check"
+    local released = info.ref == "release"
     local function finish(commit, err)
         state.busy = nil
         if commit then state.latest = commit
@@ -63,38 +77,56 @@ function update.check(done)
     end
     local owner, name = github_parts(info.repo)
     if owner then
-        local url = ("%s/repos/%s/%s/commits/%s"):format(API_BASE, owner, name, info.ref)
-        local args = {"curl", "--disable", "--silent", "--show-error", "--location", "--max-redirs", "3",
-            "--connect-timeout", "5", "--max-time", "15", "--proto", "=http,https",
-            "--header", "User-Agent: " .. (feature.user_agent or "ESH for mpv"),
-            "--header", "Accept: application/vnd.github.sha",
-            "--write-out", sys.windows and "\\n%{http_code}" or "\n%{http_code}"}
-        if options.curl_ssl_no_revoke then table.insert(args, 3, "--ssl-no-revoke") end
-        args[#args + 1] = "--url"; args[#args + 1] = url
-        mp.command_native_async(sys.process(args), function(success, result)
-            if not success or not result then finish(nil, tr("Could not ask the repository.")); return end
-            if result.status ~= 0 then finish(nil, curl_failure(result)); return end
-            local body, status = (result.stdout or ""):match("^(.*)\n(%d%d%d)$")
-            body = trim(body or "")
-            if tonumber(status) == 200 and body:match("^%x+$") and #body >= 7 then finish(body); return end
-            finish(nil, trf("The repository answered %s.", tostring(status or "?")) ..
-                (tonumber(status) == 404 and (" " .. tr("Is it public?")) or ""))
-        end)
+        -- curl with the HTTP status on a last line; then(body) on 200
+        local function ask(url, extra, next_step)
+            extra[#extra + 1] = "--write-out"
+            extra[#extra + 1] = sys.windows and "\\n%{http_code} %{url_effective}" or "\n%{http_code} %{url_effective}"
+            mp.command_native_async(sys.process(curl_args(url, extra)), function(success, result)
+                if not success or not result then finish(nil, tr("Could not ask the repository.")); return end
+                if result.status ~= 0 then finish(nil, curl_failure(result)); return end
+                local body, status, final = (result.stdout or ""):match("^(.*)\n(%d%d%d) (%S*)%s*$")
+                if tonumber(status) == 200 then next_step(trim(body), final); return end
+                finish(nil, trf("The repository answered %s.", tostring(status or "?")) ..
+                    (tonumber(status) == 404 and (" " .. tr("Is it public?")) or ""))
+            end)
+        end
+        local function ask_commit(ref)
+            ask(("%s/repos/%s/%s/commits/%s"):format(API_BASE, owner, name, ref),
+                {"--header", "Accept: application/vnd.github.sha"}, function(body)
+                    if body:match("^%x+$") and #body >= 7 then finish(body)
+                    else finish(nil, tr("Could not ask the repository.")) end
+                end)
+        end
+        if not released then ask_commit(info.ref); return end
+        -- (the address redirects to the latest release)
+        ask(("%s/%s/%s/releases/latest"):format(WEB_BASE, owner, name), {"--head", "--output", sys.windows and "NUL" or "/dev/null"},
+            function(_, final)
+                local tag = final:match("/releases/tag/([%w%._%-]+)$")
+                if not tag then finish(nil, tr("Could not ask the repository.")); return end
+                state.tag = tag
+                ask_commit(tag)
+            end)
     else
         -- (not on GitHub: ask git)
-        local refs = info.ref == "HEAD" and {"HEAD"} or {"refs/heads/" .. info.ref, "refs/tags/" .. info.ref .. "^{}", "refs/tags/" .. info.ref}
-        local args = {"git", "ls-remote", info.repo}
-        for _, ref in ipairs(refs) do args[#args + 1] = ref end
+        local args = released and {"git", "ls-remote", "--tags", "--refs", info.repo} or {"git", "ls-remote", info.repo,
+            "refs/heads/" .. info.ref, "refs/tags/" .. info.ref .. "^{}", "refs/tags/" .. info.ref}
         mp.command_native_async(sys.process(args), function(success, result)
             if not success or not result or result.status ~= 0 then
                 finish(nil, tr("Could not ask the repository.") .. " " .. (last_line(result and result.stderr) or ""))
                 return
             end
-            local found = {}
-            for sha, ref in (result.stdout or ""):gmatch("(%x+)%s+(%S+)") do found[ref] = sha end
-            local commit
-            for _, ref in ipairs(refs) do commit = commit or found[ref] end
-            if commit then finish(commit) else finish(nil, tr("The repository has no such branch.")) end
+            local commit, best = nil, nil
+            for sha, ref in (result.stdout or ""):gmatch("(%x+)%s+(%S+)") do
+                if released then
+                    local version = ref:match("^refs/tags/v([%d%.]+)$")
+                    if version then
+                        -- (compared number by number: 1.0.10 is after 1.0.9)
+                        local key = version:gsub("%d+", function(n) return ("%08d"):format(tonumber(n)) end)
+                        if not best or key > best then best, commit, state.tag = key, sha, "v" .. version end
+                    end
+                elseif not commit or ref:sub(-3) == "^{}" then commit = sha end
+            end
+            if commit then finish(commit) else finish(nil, tr("Could not ask the repository.")) end
         end)
     end
 end
@@ -114,8 +146,9 @@ function update.run(merge, done)
     local config_dir = (mp.command_native({"expand-path", "~~/"}) or ""):gsub("[/\\]+$", "")
     if config_dir == "" then state.message, state.bad = tr("The installer failed."), true; done(); return end
     local file = sys.windows and "install-windows.ps1" or "install-linux-macos.sh"
-    local url = ("%s/%s/%s/%s/installer/%s"):format(RAW_BASE, owner, name, info.ref, file)
-    local ref = info.ref ~= "HEAD" and info.ref or nil
+    local ref = info.ref ~= "release" and info.ref or nil
+    -- (the installer of the version being installed)
+    local url = ("%s/%s/%s/%s/installer/%s"):format(RAW_BASE, owner, name, ref or state.tag or "HEAD", file)
     local args
     if sys.windows then
         local command = "$ErrorActionPreference='Stop'; "
@@ -201,7 +234,7 @@ function update.rows(reopen, alive)
     if info.repo and info.repo ~= "" then
         rows[#rows + 1] = {id = "update_changelog", text = tr("Open changelog"), run = function()
             local url = info.repo:gsub("/+$", "")
-            if github_parts(info.repo) then url = url .. "/commits" .. (info.ref ~= "HEAD" and ("/" .. info.ref) or "") end
+            if github_parts(info.repo) then url = url .. (info.ref == "release" and "/releases" or ("/commits/" .. info.ref)) end
             shared.open_browser(url)
         end}
     end
