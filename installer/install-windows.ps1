@@ -278,6 +278,27 @@ function Get-EshCommit([string]$dir) {
     return ''
 }
 
+function Get-EshField([string]$dir, [string]$name) {
+    $f = Join-All @($dir, 'scripts', 'esh', '.esh-version')
+    if (Is-File $f) {
+        foreach ($line in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) {
+            if ($line -match "^$name=(.*)$") { return $Matches[1].Trim() }
+        }
+    }
+    return ''
+}
+
+# What to show for a version (the commit without one). On a branch many commits have the same version.
+function Get-VersionLabel([string]$version, [string]$ref, [string]$commit) {
+    if (-not $version) { return (Short $commit) }
+    if ($ref -eq 'release') { return $version }
+    return "$version ($(Short $commit))"
+}
+
+function Get-InstalledLabel([string]$dir) {
+    return (Get-VersionLabel (Get-EshField $dir 'version') (Get-EshField $dir 'ref') (Get-EshCommit $dir))
+}
+
 # What the person typed or dropped -> an item, or $null when it cannot be used. mpv.exe, or the folder it is in,
 # means the portable_config folder next to it; any other folder is taken as it is.
 function Resolve-Choice([string]$p) {
@@ -299,7 +320,7 @@ function Pick-Folder {
         foreach ($c in (@($script:Candidates) + @($script:Creatable))) {
             $label = $c.Label
             $ec = Get-EshCommit $c.Path
-            if ($ec) { $label += " - ESH $(Short $ec)" }
+            if ($ec) { $label += " - ESH $(Get-InstalledLabel $c.Path)" }
             $items += (New-Item2 $c.Path $label $c.Exe)
         }
         for ($i = 0; $i -lt $items.Count; $i++) {
@@ -400,7 +421,7 @@ function Offer-Dependencies {
         foreach ($c in ($m.Command -split ' ; ')) {
             $words = @($c -split ' ')
             $done = $false
-            try { & $words[0] @($words | Select-Object -Skip 1) | Out-Host; $done = ($LASTEXITCODE -eq 0) } catch { }
+            try { & $words[0] @($words | Select-Object -Skip 1); $done = ($LASTEXITCODE -eq 0) } catch { }
             if (-not $done) { Warn (T 'This command failed: %s' $c); break }
             # (a program installed just now is only in the PATH of new windows)
             foreach ($scope in @('Machine', 'User')) {
@@ -467,17 +488,17 @@ function Report-Dependencies {
     else { Dep-Line 'required' 'curl.exe' (T 'translation') 'Windows 10 (1803+) / Windows 11' }
 
     $state = if ((Find-Tool 'ffmpeg.exe') -and (Find-Tool 'ffprobe.exe')) { 'ok' } else { 'optional' }
-    Dep-Line $state 'ffmpeg.exe + ffprobe.exe' (T 'embedded fonts, joining split sentences, more tracks in the Subtitle browser') 'winget install Gyan.FFmpeg'
+    Dep-Line $state 'ffmpeg.exe + ffprobe.exe' (T 'embedded fonts, joining split sentences, more tracks in the Subtitle browser') 'winget install Gyan.FFmpeg --source winget'
 
     $window = T 'the Subtitle browser window'
     switch (Test-PythonWebview) {
         'ok'        { Dep-Line 'ok' 'Python 3 + pywebview' $window }
         'nowebview' { Dep-Line 'optional' 'pywebview' $window "$($script:Python) -m pip install pywebview" }
-        default     { Dep-Line 'optional' 'Python 3 + pywebview' $window 'winget install Python.Python.3.13 ; py -m pip install pywebview' }
+        default     { Dep-Line 'optional' 'Python 3 + pywebview' $window 'winget install Python.Python.3.13 --source winget ; py -m pip install pywebview' }
     }
 
     $state = if ($exe -or (Find-Tool 'ffplay.exe')) { 'ok' } else { 'optional' }
-    Dep-Line $state 'mpv / ffplay' (T 'reading a word aloud') 'winget install Gyan.FFmpeg'
+    Dep-Line $state 'mpv / ffplay' (T 'reading a word aloud') 'winget install Gyan.FFmpeg --source winget'
 
     if ($script:MissingRequired) { Warn (T 'Something ESH needs is missing: install it first (see above).') }
     elseif ($script:MissingOptional) { Write-Host (T 'The optional ones only matter for the feature named next to them.') -ForegroundColor DarkGray }
@@ -579,6 +600,14 @@ function Fetch-Source {
     if (-not (Is-File (Join-All @($script:Src, 'script-opts', 'esh.conf')))) { Fail (T 'The download does not look like ESH (%s is missing).' 'script-opts\esh.conf') }
 }
 
+# The release tag, or else v + the VERSION file of the download
+function Get-SourceVersion {
+    if ($script:Track -eq 'release') { return $Ref }
+    $f = Join-Path $script:Src 'VERSION'
+    if (Is-File $f) { return 'v' + [IO.File]::ReadAllText($f).Trim() }
+    return ''
+}
+
 function Install-Files([string]$target, [string]$commit) {
     $scripts = Join-Path $target 'scripts'
     $opts    = Join-Path $target 'script-opts'
@@ -593,7 +622,7 @@ function Install-Files([string]$target, [string]$commit) {
     catch { Fail (T 'Cannot write to %s' $target) }
     Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
-    $version = "commit=$commit`nrepo=$Repo`nref=$($script:Track)`ninstalled=" + (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') + "`n"
+    $version = "commit=$commit`nversion=$($script:NewVersion)`nrepo=$Repo`nref=$($script:Track)`ninstalled=" + (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') + "`n"
     [IO.File]::WriteAllText((Join-Path $stage '.esh-version'), $version, (New-Object Text.UTF8Encoding $false))
 
     $live = Join-Path $scripts 'esh'
@@ -760,8 +789,14 @@ try {
         foreach ($dir in $targets) {
             $lc = Get-EshCommit $dir
             if (-not $lc) { Say ("${dir}: " + (T 'ESH is not installed.')); if ($status -eq 0) { $status = 2 } }
-            elseif ($lc -eq $remote) { Ok ("${dir}: " + (T 'ESH is up to date (%s).' (Short $lc))) }
-            else { Warn ("${dir}: " + (T 'An update is available: %s' "$(Short $lc) -> $(Short $remote)")); $status = 10 }
+            elseif ($lc -eq $remote) {
+                $shown = if ($script:Track -eq 'release') { $Ref } else { Get-InstalledLabel $dir }
+                Ok ("${dir}: " + (T 'ESH is up to date (%s).' $shown))
+            }
+            else {
+                $new = if ($script:Track -eq 'release') { $Ref } else { Short $remote }
+                Warn ("${dir}: " + (T 'An update is available: %s' "$(Get-InstalledLabel $dir) -> $new")); $status = 10
+            }
         }
         exit $status
     }
@@ -778,7 +813,8 @@ try {
     $localCommit = Get-EshCommit $target
 
     if ($localCommit -and $localCommit -eq $remote -and -not $Force -and -not $OverwriteConfig) {
-        Ok (T 'ESH is up to date (%s).' (Short $localCommit))
+        $shown = if ($script:Track -eq 'release') { $Ref } else { Get-InstalledLabel $target }
+        Ok (T 'ESH is up to date (%s).' $shown)
         Say ''
         Report-Dependencies
         Offer-Dependencies
@@ -786,11 +822,14 @@ try {
     }
 
     if (-not (Confirm-Install $target)) { Say (T 'Nothing was changed.'); exit 0 }
+    $oldLabel = Get-InstalledLabel $target      # (read before the files are replaced)
     Fetch-Source
+    $script:NewVersion = Get-SourceVersion
     Install-Files $target $remote
+    $newLabel = Get-VersionLabel $script:NewVersion $script:Track $remote
 
-    if (-not $localCommit -or $localCommit -eq $remote) { Ok (T 'ESH %s installed.' (Short $remote)) }
-    else { Ok (T 'ESH updated: %s' "$(Short $localCommit) -> $(Short $remote)") }
+    if (-not $localCommit -or $localCommit -eq $remote) { Ok (T 'ESH %s installed.' $newLabel) }
+    else { Ok (T 'ESH updated: %s' "$oldLabel -> $newLabel") }
     Say ''
     Report-Dependencies
     Offer-Dependencies

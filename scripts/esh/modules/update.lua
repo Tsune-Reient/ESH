@@ -36,6 +36,21 @@ end
 
 local function short(commit) return (commit or ""):sub(1, 7) end
 
+-- The release tag (the commit for an ESH installed without one). On a branch both: many commits share a version.
+local function installed_label(info)
+    local version = info.version
+    -- (older installers wrote no version: the latest release names it when the commit is the same)
+    if (version or "") == "" then
+        return info.ref == "release" and state.latest == info.commit and state.tag or short(info.commit)
+    end
+    if info.ref == "release" then return version end
+    return version .. " (" .. short(info.commit) .. ")"
+end
+
+local function latest_label(info)
+    return info.ref == "release" and state.tag or short(state.latest)
+end
+
 local function github_parts(repo)
     local owner, name = (repo or ""):match("^https?://github%.com/([^/]+)/([^/]+)$")
     if not owner then return nil end
@@ -301,8 +316,8 @@ function update.rows(reopen, alive)
     end
 
     local when = (info.installed or ""):match("^(%d%d%d%d%-%d%d%-%d%d)")
-    header("update_installed", tr("Installed") .. ": " .. short(info.commit) .. (when and (" (" .. when .. ")") or ""))
-    if state.latest then header("update_latest", tr("Newest") .. ": " .. short(state.latest)) end
+    header("update_installed", tr("Installed") .. ": " .. installed_label(info) .. (when and (" (" .. when .. ")") or ""))
+    if state.latest then header("update_latest", tr("Newest") .. ": " .. latest_label(info)) end
 
     local available = state.latest ~= nil and state.latest ~= info.commit and not state.finished
     local status

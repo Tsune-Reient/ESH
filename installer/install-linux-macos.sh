@@ -220,6 +220,18 @@ detect_candidates() {
 
 esh_commit_in() { sed -n 's/^commit=//p' "$1/scripts/esh/.esh-version" 2>/dev/null | head -n 1; }
 short() { printf '%s' "$1" | cut -c1-7; }
+esh_version_in() { sed -n 's/^version=//p' "$1/scripts/esh/.esh-version" 2>/dev/null | head -n 1; }
+esh_ref_in()     { sed -n 's/^ref=//p' "$1/scripts/esh/.esh-version" 2>/dev/null | head -n 1; }
+
+version_label() {                    # version_label VERSION REF COMMIT -> what to show (the commit without a version)
+    if [ -z "$1" ]; then short "$3"
+    elif [ "$2" = release ]; then printf '%s' "$1"
+    else printf '%s (%s)' "$1" "$(short "$3")"; fi      # (a branch: many commits have the same version)
+}
+
+installed_label() {                  # installed_label DIR
+    version_label "$(esh_version_in "$1")" "$(esh_ref_in "$1")" "$(esh_commit_in "$1")"
+}
 
 ITEM_P=(); ITEM_L=()
 
@@ -284,7 +296,7 @@ choose_target() {
     while [ $i -lt $n ]; do
         local note="${CAND_L[$i]}" c
         c="$(esh_commit_in "${CAND_P[$i]}")"
-        [ -z "$c" ] || note="$note - ESH $(short "$c")"
+        [ -z "$c" ] || note="$note - ESH $(installed_label "${CAND_P[$i]}")"
         ITEM_P+=("${CAND_P[$i]}"); ITEM_L+=("$note")
         i=$((i + 1))
     done
@@ -515,7 +527,7 @@ fetch_source() {                     # sets SRC to a folder holding scripts/ and
     if use_git; then
         local repo="$TMP/repo"
         say "$(t "Downloading ESH ...")"
-        if [ -n "$REF" ]; then git clone -q --depth 1 --branch "$REF" "$REPO_URL" "$repo" || die "$(t "Could not download %s" "$REPO_URL")"
+        if [ -n "$REF" ]; then git -c advice.detachedHead=false clone -q --depth 1 --branch "$REF" "$REPO_URL" "$repo" || die "$(t "Could not download %s" "$REPO_URL")"
         else git clone -q --depth 1 "$REPO_URL" "$repo" || die "$(t "Could not download %s" "$REPO_URL")"; fi
         SRC="$repo"
     else
@@ -541,6 +553,13 @@ fetch_source() {                     # sets SRC to a folder holding scripts/ and
     [ -f "$SRC/script-opts/esh.conf" ] || die "$(t "The download does not look like ESH (%s is missing)." script-opts/esh.conf)"
 }
 
+source_version() {                   # the release tag, or else v + the VERSION file of the download
+    local v
+    if [ "$TRACK" = release ]; then printf '%s' "$REF"; return 0; fi
+    v="$(tr -d '[:space:]' 2>/dev/null < "$SRC/VERSION")"
+    [ -z "$v" ] || printf 'v%s' "$v"
+}
+
 install_files() {                    # install_files TARGET COMMIT
     local target="$1" commit="$2" stage old backup
     stage="$target/.esh-new.$$"; old="$target/.esh-old.$$"
@@ -548,7 +567,7 @@ install_files() {                    # install_files TARGET COMMIT
     rm -rf "$stage" "$old"
     cp -R "$SRC/scripts/esh" "$stage" || die "$(t "Cannot write to %s" "$target")"
     find "$stage" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null
-    printf 'commit=%s\nrepo=%s\nref=%s\ninstalled=%s\n' "$commit" "$REPO_URL" "$TRACK" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$stage/.esh-version"
+    printf 'commit=%s\nversion=%s\nrepo=%s\nref=%s\ninstalled=%s\n' "$commit" "$NEW_VERSION" "$REPO_URL" "$TRACK" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$stage/.esh-version"
     # (the staging folders are outside scripts/ so mpv never loads a half-copied script)
     [ ! -e "$target/scripts/esh" ] || mv "$target/scripts/esh" "$old" || die "$(t "Cannot write to %s" "$target/scripts/esh")"
     mv "$stage" "$target/scripts/esh" || { [ ! -e "$old" ] || mv "$old" "$target/scripts/esh"; die "$(t "Cannot write to %s" "$target/scripts/esh")"; }
@@ -695,9 +714,11 @@ if [ -n "$CHECK" ]; then
     status=0
     for dir in "${targets[@]}"; do
         local_c="$(esh_commit_in "$dir")"
+        new_label="$(short "$remote")"; [ "$TRACK" != release ] || new_label="$REF"
         if [ -z "$local_c" ]; then say "$dir: $(t "ESH is not installed.")"; [ $status -ne 0 ] || status=2
-        elif [ "$local_c" = "$remote" ]; then ok "$dir: $(t "ESH is up to date (%s)." "$(short "$local_c")")"
-        else warn "$dir: $(t "An update is available: %s" "$(short "$local_c") -> $(short "$remote")")"; status=10; fi
+        elif [ "$local_c" = "$remote" ]; then shown="$(installed_label "$dir")"; [ "$TRACK" != release ] || shown="$REF"
+            ok "$dir: $(t "ESH is up to date (%s)." "$shown")"
+        else warn "$dir: $(t "An update is available: %s" "$(installed_label "$dir") -> $new_label")"; status=10; fi
     done
     exit $status
 fi
@@ -712,7 +733,8 @@ remote="$(remote_commit)" || die "$(t "Could not reach the repository (%s). Chec
 local_c="$(esh_commit_in "$TARGET")"
 
 if [ -n "$local_c" ] && [ "$local_c" = "$remote" ] && [ -z "$FORCE" ] && [ -z "$OVERWRITE_CONF" ]; then
-    ok "$(t "ESH is up to date (%s)." "$(short "$local_c")")"
+    shown="$(installed_label "$TARGET")"; [ "$TRACK" != release ] || shown="$REF"
+    ok "$(t "ESH is up to date (%s)." "$shown")"
     say ""
     report_dependencies
     offer_dependencies
@@ -720,11 +742,14 @@ if [ -n "$local_c" ] && [ "$local_c" = "$remote" ] && [ -z "$FORCE" ] && [ -z "$
 fi
 
 confirm_install "$TARGET" || { say "$(t "Nothing was changed.")"; exit 0; }
+old_label="$(installed_label "$TARGET")"     # (read before the files are replaced)
 fetch_source
+NEW_VERSION="$(source_version)"
 install_files "$TARGET" "$remote"
+new_label="$(version_label "$NEW_VERSION" "$TRACK" "$remote")"
 
-if [ -z "$local_c" ] || [ "$local_c" = "$remote" ]; then ok "$(t "ESH %s installed." "$(short "$remote")")"
-else ok "$(t "ESH updated: %s" "$(short "$local_c") -> $(short "$remote")")"; fi
+if [ -z "$local_c" ] || [ "$local_c" = "$remote" ]; then ok "$(t "ESH %s installed." "$new_label")"
+else ok "$(t "ESH updated: %s" "$old_label -> $new_label")"; fi
 say ""
 report_dependencies
 offer_dependencies

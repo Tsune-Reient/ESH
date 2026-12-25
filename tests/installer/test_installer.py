@@ -78,7 +78,8 @@ class InstallTests:
         self.assertEqual(self.run_installer("check", "path")[0], 2)
         code, out = self.run_installer("yes", "path")
         self.assertEqual(code, 0, out)
-        self.assertIn("installed.", out)
+        self.assertIn("ESH v1.0.9 installed.", out)
+        self.assertNotIn("detached HEAD", out)
         self.assertTrue(os.path.isfile(os.path.join(self.mpv, "scripts", "esh", ".esh-version")))
         self.assertEqual(read(self.conf), read(os.path.join(ROOT, "script-opts", "esh.conf")))
         self.assertEqual(self.run_installer("check", "path")[0], 0)
@@ -92,9 +93,13 @@ class InstallTests:
         self.commit()
         self.assertEqual(self.run_installer("check", "path")[0], 0)      # (not released yet: no update)
         self.git("tag", "v1.0.10")
-        self.assertEqual(self.run_installer("check", "path")[0], 10)
+        code, out = self.run_installer("check", "path")
+        self.assertEqual(code, 10, out)
+        self.assertIn("v1.0.9 -> v1.0.10", out)
         code, out = self.run_installer("yes", "path")
         self.assertEqual(code, 0, out)
+        self.assertIn("ESH updated: v1.0.9 -> v1.0.10", out)
+        self.assertIn("ESH is up to date (v1.0.10).", self.run_installer("check", "path")[1])
         self.assertTrue(os.path.isfile(os.path.join(self.mpv, "scripts", "esh", "new.txt")))
         # the missing setting is back in its place, not at the end; the value of their own stays
         shipped = read(os.path.join(ROOT, "script-opts", "esh.conf"))
@@ -231,7 +236,7 @@ class PowerShellTests(InstallTests, unittest.TestCase):
             self.answer("y", "path", "force")
             self.assertFalse(os.path.exists(log))
             out = self.answer("y\ny", "path", "force")   # (replace ESH: yes, ffmpeg: yes)
-        self.assertEqual(read(log), "install Gyan.FFmpeg\n", out)
+        self.assertEqual(read(log), "install Gyan.FFmpeg --source winget\n", out)
         self.assertIn("This command failed: winget install Gyan.FFmpeg", out)
 
     def test_registered_mpv(self):
