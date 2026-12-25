@@ -10,7 +10,7 @@
 
 <sub>Μεταφρασμένο από ΤΝ· ισχύει το αγγλικό README. Η συνδεδεμένη τεκμηρίωση είναι στα αγγλικά.</sub>
 
-![version](https://img.shields.io/badge/version-1.0-blue)
+[![version](https://img.shields.io/github/v/release/Tsune-Reient/ESH?label=version&color=blue)](https://github.com/Tsune-Reient/ESH/releases/latest)
 ![mpv](https://img.shields.io/badge/mpv-0.41%2B-8a2be2)
 ![platforms](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 ![license](https://img.shields.io/badge/license-GPL--3.0-green)
