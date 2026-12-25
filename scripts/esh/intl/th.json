@@ -633,7 +633,7 @@
 	"Up to date.": "เป็นเวอร์ชันล่าสุดแล้ว",
 	"Check for updates": "ตรวจสอบอัปเดต",
 	"Update ESH": "อัปเดต ESH",
-	"new settings are added to esh.conf; a backup is saved first": "การตั้งค่าใหม่จะถูกเพิ่มลงใน esh.conf โดยจะบันทึกข้อมูลสำรองไว้ก่อน",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf จะถูกอัปเดตตามเวอร์ชันใหม่ โดยสำรองข้อมูลไว้ก่อน",
 	"Update ESH, leave esh.conf alone": "อัปเดต ESH โดยไม่แตะต้อง esh.conf",
 	"Open changelog": "เปิดบันทึกการเปลี่ยนแปลง",
 	"Quit mpv": "ออกจาก mpv",

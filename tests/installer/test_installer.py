@@ -51,7 +51,7 @@ class InstallTests:
         self.mpv = os.path.join(self.home, "mpv config")
         self.conf = os.path.join(self.mpv, "script-opts", "esh.conf")
         os.makedirs(self.home)
-        for folder in ("scripts", "script-opts"):
+        for folder in ("scripts", "script-opts", "installer"):
             shutil.copytree(os.path.join(ROOT, folder), os.path.join(self.repo, folder))
         self.git("init", "-q")
         self.commit()
@@ -96,12 +96,31 @@ class InstallTests:
         code, out = self.run_installer("yes", "path")
         self.assertEqual(code, 0, out)
         self.assertTrue(os.path.isfile(os.path.join(self.mpv, "scripts", "esh", "new.txt")))
-        merged = read(self.conf)
-        self.assertTrue(merged.startswith(mine + "\n"))
-        self.assertEqual(re.findall(r"(?m)^key_copy=.*$", merged), ["key_copy=Ctrl+Alt+c"])
+        # the missing setting is back in its place, not at the end; the value of their own stays
+        shipped = read(os.path.join(ROOT, "script-opts", "esh.conf"))
+        self.assertEqual(read(self.conf), shipped.replace("target_lang=\n", "target_lang=de\n"))
         backups = [f for f in os.listdir(os.path.dirname(self.conf)) if ".bak." in f]
         self.assertEqual(len(backups), 1)
         self.assertEqual([f for f in os.listdir(self.mpv) if f.startswith(".esh-")], [])
+
+    def test_renamed_obsolete_and_extra_settings(self):
+        self.assertEqual(self.run_installer("yes", "path")[0], 0)
+        shipped = read(self.conf)
+        mine = re.sub(r"(?m)^key_copy=.*$", "old_copy_key=x", shipped).replace("#ui_language=en", "ui_language=de")
+        mine += "gone_setting=1\nbrowser_provider_2=bing\n"
+        with open(self.conf, "w", encoding="utf-8") as f:
+            f.write(mine)
+        with open(os.path.join(self.repo, "installer", "renamed-settings.txt"), "w") as f:
+            f.write("# a comment\nold_copy_key older_name\nolder_name key_copy\n")
+        self.commit()
+        self.git("tag", "v1.0.10")
+        code, out = self.run_installer("yes", "path")
+        self.assertEqual(code, 0, out)
+        self.assertIn("old_copy_key -> key_copy", out)
+        self.assertIn("gone_setting", out)
+        expected = re.sub(r"(?m)^key_copy=.*$", "key_copy=x", shipped).replace("#ui_language=en", "ui_language=de")
+        expected = re.sub(r"(?m)^(browser_provider_1=.*\n)", r"\1browser_provider_2=bing\n", expected)
+        self.assertEqual(read(self.conf), expected)
 
     def test_no_answer_is_not_a_yes(self):
         self.assertNotEqual(self.run_installer("path")[0], 0)

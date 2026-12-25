@@ -239,8 +239,8 @@ function update.check(done)
     end
 end
 
--- Runs the installer of the repository on this config folder, without asking anything. `merge`: add the new
--- settings to esh.conf (the installer saves a backup first); otherwise esh.conf is left alone.
+-- Runs the installer of the repository on this config folder, without asking anything. `merge`: bring
+-- esh.conf up to date (the installer saves a backup first); otherwise esh.conf is left alone.
 function update.run(merge, done)
     if state.busy then return end
     local info = read_installed()
@@ -328,7 +328,7 @@ function update.rows(reopen, alive)
         end}
         if available then
             rows[#rows + 1] = {id = "update_apply", text = tr("Update ESH"),
-                detail = tr("new settings are added to esh.conf; a backup is saved first"),
+                detail = tr("esh.conf is updated to match the new version; a backup is saved first"),
                 run = function() update.run(true, function() refresh("update_quit") end); reopen("update_status") end}
             rows[#rows + 1] = {id = "update_keep", text = tr("Update ESH, leave esh.conf alone"),
                 run = function() update.run(false, function() refresh("update_quit") end); reopen("update_status") end}

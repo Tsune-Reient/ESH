@@ -633,7 +633,7 @@
 	"Up to date.": "Đã là bản mới nhất.",
 	"Check for updates": "Kiểm tra bản cập nhật",
 	"Update ESH": "Cập nhật ESH",
-	"new settings are added to esh.conf; a backup is saved first": "các cài đặt mới được thêm vào esh.conf; bản sao lưu được lưu trước",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf được cập nhật theo phiên bản mới; bản sao lưu được lưu trước",
 	"Update ESH, leave esh.conf alone": "Cập nhật ESH, giữ nguyên esh.conf",
 	"Open changelog": "Mở nhật ký thay đổi",
 	"Quit mpv": "Thoát mpv",

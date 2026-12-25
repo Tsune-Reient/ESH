@@ -633,7 +633,7 @@
 	"Up to date.": "最新の状態です。",
 	"Check for updates": "更新を確認",
 	"Update ESH": "ESH を更新",
-	"new settings are added to esh.conf; a backup is saved first": "新しい設定は esh.conf に追加されます。先にバックアップが保存されます",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf は新しいバージョンに合わせて更新されます。先にバックアップを保存します",
 	"Update ESH, leave esh.conf alone": "ESH を更新（esh.conf はそのまま）",
 	"Open changelog": "変更履歴を開く",
 	"Quit mpv": "mpv を終了",

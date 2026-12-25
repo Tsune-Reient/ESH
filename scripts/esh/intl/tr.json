@@ -633,7 +633,7 @@
 	"Up to date.": "Güncel.",
 	"Check for updates": "Güncellemeleri denetle",
 	"Update ESH": "ESH'yi güncelle",
-	"new settings are added to esh.conf; a backup is saved first": "yeni ayarlar esh.conf dosyasına eklenir; önce bir yedek kaydedilir",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf yeni sürüme göre güncellenir; önce bir yedek kaydedilir",
 	"Update ESH, leave esh.conf alone": "ESH'yi güncelle, esh.conf'a dokunma",
 	"Open changelog": "Değişiklik günlüğünü aç",
 	"Quit mpv": "mpv'den çık",

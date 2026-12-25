@@ -633,7 +633,7 @@
 	"Up to date.": "Είναι ενημερωμένο.",
 	"Check for updates": "Έλεγχος για ενημερώσεις",
 	"Update ESH": "Ενημέρωση του ESH",
-	"new settings are added to esh.conf; a backup is saved first": "οι νέες ρυθμίσεις προστίθενται στο esh.conf· πρώτα αποθηκεύεται αντίγραφο ασφαλείας",
+	"esh.conf is updated to match the new version; a backup is saved first": "το esh.conf ενημερώνεται για τη νέα έκδοση· πρώτα αποθηκεύεται αντίγραφο ασφαλείας",
 	"Update ESH, leave esh.conf alone": "Ενημέρωση του ESH χωρίς αλλαγές στο esh.conf",
 	"Open changelog": "Άνοιγμα ιστορικού αλλαγών",
 	"Quit mpv": "Έξοδος από το mpv",

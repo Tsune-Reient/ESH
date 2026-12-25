@@ -633,7 +633,7 @@
 	"Up to date.": "Auf dem neuesten Stand.",
 	"Check for updates": "Nach Updates suchen",
 	"Update ESH": "ESH aktualisieren",
-	"new settings are added to esh.conf; a backup is saved first": "neue Einstellungen werden zu esh.conf hinzugefügt; vorher wird eine Sicherung angelegt",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf wird an die neue Version angepasst; vorher wird eine Sicherung angelegt",
 	"Update ESH, leave esh.conf alone": "ESH aktualisieren, esh.conf unberührt lassen",
 	"Open changelog": "Änderungsprotokoll öffnen",
 	"Quit mpv": "mpv beenden",

@@ -1,0 +1,5 @@
+# Settings that were renamed, so that an update keeps the user's value. One per line: old_name new_name
+# Add a line whenever a setting in script-opts/esh.conf gets a new name. Keep old lines (people skip
+# versions); for a setting renamed twice, list the renames in the order they happened.
+# Example:
+# old_setting_name new_setting_name

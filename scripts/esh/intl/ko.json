@@ -633,7 +633,7 @@
 	"Up to date.": "최신 상태입니다.",
 	"Check for updates": "업데이트 확인",
 	"Update ESH": "ESH 업데이트",
-	"new settings are added to esh.conf; a backup is saved first": "새 설정은 esh.conf에 추가되며, 먼저 백업이 저장됩니다",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf를 새 버전에 맞게 업데이트하며, 먼저 백업을 저장합니다",
 	"Update ESH, leave esh.conf alone": "ESH 업데이트(esh.conf는 그대로)",
 	"Open changelog": "변경 내역 열기",
 	"Quit mpv": "mpv 종료",

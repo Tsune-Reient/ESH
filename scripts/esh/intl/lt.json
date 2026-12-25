@@ -633,7 +633,7 @@
 	"Up to date.": "Naujausia versija.",
 	"Check for updates": "Tikrinti, ar yra naujinių",
 	"Update ESH": "Atnaujinti ESH",
-	"new settings are added to esh.conf; a backup is saved first": "nauji nustatymai pridedami prie esh.conf; pirmiausia išsaugoma atsarginė kopija",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf atnaujinamas pagal naują versiją; pirmiausia išsaugoma atsarginė kopija",
 	"Update ESH, leave esh.conf alone": "Atnaujinti ESH, esh.conf nelieskite",
 	"Open changelog": "Atidaryti keitimų sąrašą",
 	"Quit mpv": "Išeiti iš mpv",

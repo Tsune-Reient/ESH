@@ -633,7 +633,7 @@
 	"Up to date.": "Este la zi.",
 	"Check for updates": "Caută actualizări",
 	"Update ESH": "Actualizează ESH",
-	"new settings are added to esh.conf; a backup is saved first": "setările noi se adaugă în esh.conf; mai întâi se salvează o copie de siguranță",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf este actualizat pentru noua versiune; mai întâi se salvează o copie de rezervă",
 	"Update ESH, leave esh.conf alone": "Actualizează ESH, fără a atinge esh.conf",
 	"Open changelog": "Deschide istoricul modificărilor",
 	"Quit mpv": "Ieși din mpv",

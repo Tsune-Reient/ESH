@@ -633,7 +633,7 @@
 	"Up to date.": "Up-to-date.",
 	"Check for updates": "Controleren op updates",
 	"Update ESH": "ESH bijwerken",
-	"new settings are added to esh.conf; a backup is saved first": "nieuwe instellingen worden aan esh.conf toegevoegd; eerst wordt een back-up bewaard",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf wordt bijgewerkt naar de nieuwe versie; eerst wordt een back-up bewaard",
 	"Update ESH, leave esh.conf alone": "ESH bijwerken, esh.conf ongemoeid laten",
 	"Open changelog": "Wijzigingslogboek openen",
 	"Quit mpv": "mpv afsluiten",

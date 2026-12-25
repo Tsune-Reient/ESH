@@ -633,7 +633,7 @@
 	"Up to date.": "Ең соңғы нұсқа.",
 	"Check for updates": "Жаңартуларды тексеру",
 	"Update ESH": "ESH-ті жаңарту",
-	"new settings are added to esh.conf; a backup is saved first": "жаңа параметрлер esh.conf файлына қосылады; алдымен сақтық көшірме сақталады",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf жаңа нұсқаға сай жаңартылады; алдымен сақтық көшірме сақталады",
 	"Update ESH, leave esh.conf alone": "ESH-ті жаңарту, esh.conf-ты тимеу",
 	"Open changelog": "Өзгерістер тізімін ашу",
 	"Quit mpv": "mpv-ден шығу",

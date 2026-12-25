@@ -633,7 +633,7 @@
 	"Up to date.": "Sudah terbaru.",
 	"Check for updates": "Periksa pembaruan",
 	"Update ESH": "Perbarui ESH",
-	"new settings are added to esh.conf; a backup is saved first": "pengaturan baru ditambahkan ke esh.conf; cadangan disimpan lebih dulu",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf diperbarui sesuai versi baru; cadangan disimpan lebih dulu",
 	"Update ESH, leave esh.conf alone": "Perbarui ESH, biarkan esh.conf",
 	"Open changelog": "Buka catatan perubahan",
 	"Quit mpv": "Keluar dari mpv",

@@ -633,7 +633,7 @@
 	"Up to date.": "अप-टू-डेट है।",
 	"Check for updates": "अपडेट देखें",
 	"Update ESH": "ESH अपडेट करें",
-	"new settings are added to esh.conf; a backup is saved first": "नई सेटिंग esh.conf में जोड़ी जाती हैं; पहले बैकअप सहेजा जाता है",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf नए संस्करण के अनुसार अपडेट होगी; पहले बैकअप सहेजा जाएगा",
 	"Update ESH, leave esh.conf alone": "ESH अपडेट करें, esh.conf को न छुएँ",
 	"Open changelog": "बदलावों की सूची खोलें",
 	"Quit mpv": "mpv बंद करें",

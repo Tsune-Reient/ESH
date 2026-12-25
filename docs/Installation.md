@@ -22,21 +22,19 @@ The messages are in the language of your system, in all the languages of the ESH
 
 1. It shows the installed version (the commit, and the day the installer put it there).
 2. **Check for updates** asks the repository for the latest release (or, if you gave the installer `--ref` / `-Ref`, the newest commit of that branch). A GitHub repository is asked with `curl`, any other one with `git ls-remote`. For a GitHub repository it also lists the [programs ESH can use](#optional-programs) that are missing, with the command that installs each. **Install missing programs** opens a terminal window where the installer asks for each one; nothing is installed without your yes. Check again afterwards to refresh the list.
-3. When there is something newer you get two rows: **Update ESH** and **Update ESH, leave esh.conf alone**. Both download and run the installer of that version (`installer/install-windows.ps1` or `installer/install-linux-macos.sh`) for this config folder, which replaces `scripts/esh/`. The first one also adds the new settings to `esh.conf` and saves a backup first (see below); the second one does not touch `esh.conf`.
+3. When there is something newer you get two rows: **Update ESH** and **Update ESH, leave esh.conf alone**. Both download and run the installer of that version (`installer/install-windows.ps1` or `installer/install-linux-macos.sh`) for this config folder, which replaces `scripts/esh/`. The first one also brings `esh.conf` up to date and saves a backup first (see below); the second one does not touch `esh.conf`.
 4. When it is done the menu says so. **Restart mpv** for the new version to take effect: until then, parts of ESH that were not used yet in this session are not loaded, because they would belong to the new version. **Quit mpv** is the last row.
 
 The version is known from `scripts/esh/.esh-version`, which only the installer writes. An ESH that was copied by hand shows a note instead; run the installer once and the menu works from then on. Updating from the menu needs the repository to be on GitHub (the installer is downloaded from there); for another host, run the installer yourself. **Open changelog** opens the Releases page of the repository in your browser.
 
-### New settings after an update
+### Your settings after an update
 
-ESH does not need your `esh.conf` to be complete: a setting that is not in the file simply uses its default, and a setting the file has but this version no longer knows is ignored (mpv writes a line about it to its log). So an old `esh.conf` never breaks anything.
+When the `esh.conf` of the new version differs from yours in more than the values, the installer lists what is new, renamed and obsolete, and asks:
 
-What you miss is seeing the new settings, with their comments, in your file. So when an update brings settings your file does not have, the installer lists them and asks:
+1. **Update your `esh.conf` to match this version?** The file is rebuilt from the new default file, so settings and comments are in the same places as there. Your values are carried over, renamed settings keep their value under the new name, websites 2 and up are kept, and obsolete settings are removed. Comment lines you wrote yourself are not kept. The file's line endings are kept.
+2. **Save a backup copy first?** The copy is `esh.conf.bak.<date>` next to the file.
 
-1. **Add them to the end of your `esh.conf`?** Only settings that are missing are added, each with the comment lines above it in the new file, after a marked header. Nothing above it is touched (the file is appended to, not rewritten), your values and comments stay byte for byte, and the file's line endings are kept.
-2. **Save a backup first?** The copy is saved next to the file as `esh.conf.bak.<date and time>`.
-
-Answer no to the first and nothing changes (you will be asked again at the next update that has the same missing settings). With `-Yes` / `--yes` it adds the settings and makes the backup without asking; `-NoMergeConfig` / `--no-merge-config` skips the merge, and `-NoBackup` / `--no-backup` skips only the backup. `-OverwriteConfig` / `--overwrite-config` is the other way round: it replaces your file with the default one, always saving the old file as `.bak` first.
+A value you never changed stays as it is in your file, even if the default changed. Answer no to the first question and nothing changes. With `-Yes` / `--yes` it updates the file and makes the backup without asking; `-NoMergeConfig` / `--no-merge-config` skips the update, and `-NoBackup` / `--no-backup` skips only the backup. `-OverwriteConfig` / `--overwrite-config` replaces your file with the default one, always saving the old file as `.bak` first.
 
 Run the installer again whenever you want to update. It compares the installed version with the latest release and does nothing when you are up to date.
 
@@ -52,7 +50,7 @@ Run the installer again whenever you want to update. It compares the installed v
 | Use a zip even when git is installed | `-NoGit` | `--no-git` |
 | Language of the messages | `-Lang CODE` | `--lang CODE` |
 | Only check the programs ESH can use, and offer to install the missing ones | `-Deps` | `--deps` |
-| Skip the offer to add new settings to `esh.conf` | `-NoMergeConfig` | `--no-merge-config` |
+| Skip the offer to update `esh.conf` | `-NoMergeConfig` | `--no-merge-config` |
 | With `-Yes`: no backup before adding settings | `-NoBackup` | `--no-backup` |
 
 The check returns exit code 10 when an update is available, 0 when up to date and 2 when ESH is not installed, so it works in a scheduled task or cron job.

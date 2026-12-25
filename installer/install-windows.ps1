@@ -7,8 +7,8 @@
   to mpv.exe) and lets you choose one, or name your portable mpv.exe yourself. Then it downloads the newest
   ESH from the repository and copies it there. It asks before every step that changes, replaces or creates
   something of yours (-Yes: never). Run it again at any time to update. Your settings (script-opts\esh.conf) are never overwritten unless you use -OverwriteConfig.
-  When an update brings new settings, it offers to append them (with their comments) to your esh.conf,
-  after asking, leaving every value of yours alone.
+  When an update changes the settings file, it offers to rebuild your esh.conf in the new layout,
+  keeping your values.
 
   Easiest: double-click install-windows.bat (it starts this file).
 
@@ -23,9 +23,9 @@
 .PARAMETER OverwriteConfig
   Replace script-opts\esh.conf with the default one (the old one is saved as .bak).
 .PARAMETER NoMergeConfig
-  Do not offer to add the new settings of an update to your esh.conf.
+  Do not offer to bring your esh.conf up to date.
 .PARAMETER NoBackup
-  With -Yes: do not make a backup of esh.conf before adding settings to it.
+  With -Yes: do not make a backup of esh.conf before updating it.
 .PARAMETER Lang
   Language of the messages, e.g. de or pt-pt (default: the display language of Windows).
 .PARAMETER Deps
@@ -622,47 +622,107 @@ function Install-Files([string]$target, [string]$commit) {
         Say (T 'Settings reset to the defaults. The old file was saved as %s' $backup)
     } else {
         Write-Host (T 'Your settings in %s were kept.' $conf) -ForegroundColor DarkGray
-        Merge-Config $shipped $conf $commit
+        Merge-Config $shipped $conf
     }
 }
 
-# Settings of the new esh.conf that the user's file does not have, found by name. Only whole "name=value" lines
-# count; the comment lines right above a setting travel with it. Values the user has are never looked at.
-function Get-MissingSettings([string]$conf, [string]$shipped) {
-    $have = @{}
-    foreach ($l in ([IO.File]::ReadAllText($conf) -split "`r?`n")) {
-        if ($l -cmatch '^([A-Za-z0-9_]+)=') { $have[$Matches[1]] = $true }
+# The new esh.conf, filled with the user's values: the layout and comments are those of the shipped file.
+# Settings listed in installer\renamed-settings.txt keep their value under the new name; settings the new
+# version no longer has are left out. Websites 2, 3 ... (not in the shipped file) are kept next to website 1.
+function Get-UpdatedSettings([string]$conf, [string]$shipped, [string]$renames) {
+    $prefixes = @('browser_provider_', 'browser_custom_url_', 'key_browser_', 'word_click_provider_', 'word_click_custom_url_',
+                  'key_word_click_', 'word_select_provider_', 'word_select_custom_url_', 'key_word_select_')
+    $site = '^(' + ($prefixes -join '|') + ')([1-9][0-9]?|0[1-9])$'
+    # (New-Object: setting names are compared with their case, as mpv does)
+    $val = New-Object System.Collections.Hashtable
+    $active = New-Object System.Collections.Hashtable
+    $optional = New-Object System.Collections.Hashtable
+    $was = New-Object System.Collections.Hashtable
+    $gone = New-Object System.Collections.Hashtable
+    $order = New-Object System.Collections.ArrayList
+    $old = [IO.File]::ReadAllText($conf)
+    $eol = if ($old.Contains("`r")) { "`r`n" } else { "`n" }
+    foreach ($l in ($old -split "`r?`n")) {
+        if ($l -cmatch '^([A-Za-z0-9_]+)=(.*)$') {
+            if (-not $val.ContainsKey($Matches[1])) { [void]$order.Add($Matches[1]) }
+            $val[$Matches[1]] = $Matches[2]
+        }
     }
-    $names = New-Object System.Collections.ArrayList
-    $blocks = New-Object System.Collections.ArrayList
-    $buf = New-Object System.Collections.ArrayList
-    foreach ($l in ([IO.File]::ReadAllText($shipped) -split "`r?`n")) {
-        if ($l.StartsWith('#')) { if ($l -notmatch '^# =+') { [void]$buf.Add($l) }; continue }
-        if ($l -cmatch '^([A-Za-z0-9_]+)=') {
-            $k = $Matches[1]
-            if (-not $have.ContainsKey($k)) {
-                [void]$names.Add($k)
-                foreach ($b in $buf) { [void]$blocks.Add($b) }
-                [void]$blocks.Add($l); [void]$blocks.Add('')
+    $lines = @([IO.File]::ReadAllText($shipped) -split "`r?`n")
+    if ($lines.Count -gt 1 -and $lines[-1] -eq '') { $lines = @($lines[0..($lines.Count - 2)]) }
+    foreach ($l in $lines) {
+        if ($l -cmatch '^([A-Za-z0-9_]+)=') { $active[$Matches[1]] = $true }
+        elseif ($l -cmatch '^#([A-Za-z0-9_]+)=') { $optional[$Matches[1]] = $true }
+    }
+    if (Is-File $renames) {
+        foreach ($l in ([IO.File]::ReadAllText($renames) -split "`r?`n")) {
+            $f = @($l.Trim() -split '\s+')
+            if ($l.StartsWith('#') -or $f.Count -ne 2) { continue }
+            $o = $f[0]; $n = $f[1]
+            if ($val.ContainsKey($o) -and -not $active.ContainsKey($o) -and -not $optional.ContainsKey($o) -and -not $val.ContainsKey($n)) {
+                $val[$n] = $val[$o]; $val.Remove($o)
+                $was[$n] = if ($was.ContainsKey($o)) { $was[$o] } else { $o }
+                $gone[$o] = $true
+                [void]$order.Add($n)
             }
         }
-        $buf.Clear()
     }
-    return [pscustomobject]@{ Names = @($names); Blocks = @($blocks) }
+    $added = New-Object System.Collections.ArrayList
+    $renamed = New-Object System.Collections.ArrayList
+    $removed = New-Object System.Collections.ArrayList
+    $text = New-Object Text.StringBuilder
+    foreach ($line in $lines) {
+        $l = $line
+        if ($l -cmatch '^([A-Za-z0-9_]+)=') {
+            $k = $Matches[1]
+            if ($val.ContainsKey($k)) { $l = "$k=" + $val[$k] } else { [void]$added.Add($k) }
+            if ($was.ContainsKey($k)) { [void]$renamed.Add($was[$k] + " -> $k") }
+            [void]$text.Append($l + $eol)
+            foreach ($p in $prefixes) {
+                if ($k -cne ($p + '1')) { continue }
+                foreach ($m in 2..99) {
+                    $x = $p + $m
+                    if ($val.ContainsKey($x) -and -not $active.ContainsKey($x)) { [void]$text.Append("$x=" + $val[$x] + $eol) }
+                }
+            }
+            continue
+        }
+        if ($l -cmatch '^#([A-Za-z0-9_]+)=') {
+            $k = $Matches[1]
+            if ($val.ContainsKey($k) -and -not $active.ContainsKey($k)) {
+                $l = "$k=" + $val[$k]
+                if ($was.ContainsKey($k)) { [void]$renamed.Add($was[$k] + " -> $k") }
+            }
+        }
+        [void]$text.Append($l + $eol)
+    }
+    foreach ($k in $order) {
+        if ($val.ContainsKey($k) -and -not $active.ContainsKey($k) -and -not $optional.ContainsKey($k) -and -not $gone.ContainsKey($k) -and $k -cnotmatch $site) {
+            [void]$removed.Add($k)
+        }
+    }
+    return [pscustomobject]@{ Text = $text.ToString(); Changed = ($text.ToString() -cne $old.TrimStart([char]0xFEFF))
+                              Added = @($added); Renamed = @($renamed); Removed = @($removed) }
 }
 
-function Merge-Config([string]$shipped, [string]$conf, [string]$commit) {
-    $r = Get-MissingSettings $conf $shipped
-    $names = @($r.Names)
+function Show-Settings([string]$message, $names) {
+    $names = @($names)
     if ($names.Count -eq 0) { return }
     $shown = (@($names | Select-Object -First 12)) -join ', '
     if ($names.Count -gt 12) { $shown += ', ...' }
-    Say ''
-    Say (T 'New settings that your esh.conf does not have yet: %s' $names.Count)
+    Say (T $message $names.Count)
     Say "  $shown"
-    Write-Host (T 'ESH works without them (it uses the defaults).') -ForegroundColor DarkGray
+}
+
+function Merge-Config([string]$shipped, [string]$conf) {
+    $r = Get-UpdatedSettings $conf $shipped (Join-All @($script:Src, 'installer', 'renamed-settings.txt'))
+    if (-not $r.Changed) { return }
+    Say ''
+    Show-Settings 'New settings that your esh.conf does not have yet: %s' $r.Added
+    Show-Settings 'Renamed settings (your values are kept): %s' $r.Renamed
+    Show-Settings 'Obsolete settings that will be removed: %s' $r.Removed
     if ($NoMergeConfig) { return }
-    if (-not (Confirm-Yes (T 'Add them to the end of your esh.conf? Your own values stay as they are.'))) { return }
+    if (-not (Confirm-Yes (T 'Update your esh.conf to match this version? Your values are kept, your own comments are not.'))) { return }
     $save = if ($Yes) { -not $NoBackup } else { Confirm-Yes (T 'Save a backup copy of your esh.conf first?') }
     if ($save) {
         $backup = "$conf.bak." + (Get-Date -Format 'yyyyMMddHHmmss')
@@ -670,16 +730,9 @@ function Merge-Config([string]$shipped, [string]$conf, [string]$commit) {
         catch { Warn (T 'Cannot write to %s' $backup); return }
         Say (T 'Backup saved: %s' $backup)
     }
-    $text = [IO.File]::ReadAllText($conf)
-    $eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-    $add = ''
-    if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $add += $eol }
-    $head = @('', ('# ============================== ADDED BY THE INSTALLER (' + (Get-Date -Format 'yyyy-MM-dd') + ', ESH ' + (Short $commit) + ') =============================='),
-              '# New settings of this version, with their defaults. Nothing above this line was changed.', '')
-    foreach ($l in (@($head) + @($r.Blocks))) { $add += $l + $eol }
     try {
-        [IO.File]::AppendAllText($conf, $add, (New-Object Text.UTF8Encoding $false))
-        Ok (T 'New settings added to esh.conf: %s' $names.Count)
+        [IO.File]::WriteAllText($conf, $r.Text, (New-Object Text.UTF8Encoding $false))
+        Ok (T 'esh.conf updated.')
     } catch { Warn (T 'Cannot write to %s' $conf) }
 }
 

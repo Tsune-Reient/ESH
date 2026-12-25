@@ -7,8 +7,8 @@
 # It lists the mpv config folders it finds, lets you choose one, downloads the newest ESH from the repository
 # and copies it there. It asks before every step that changes, replaces or creates something of yours.
 # Run it again at any time to update. Your settings (script-opts/esh.conf) are never overwritten
-# unless you ask for it with --overwrite-config. When an update brings new settings, it offers to
-# append them (with their comments) to your esh.conf, after asking, leaving every value of yours alone.
+# unless you ask for it with --overwrite-config. When an update changes the settings file, it offers to
+# rebuild your esh.conf in the new layout, keeping your values.
 #
 # Options:
 #   --path DIR          install into this mpv config folder (skips the detection)
@@ -16,8 +16,8 @@
 #   -y, --yes           never ask, and do every step except installing programs; fails when the choice is ambiguous (use --path then)
 #   --force             reinstall even when already up to date
 #   --overwrite-config  replace script-opts/esh.conf with the default one (the old one is saved as .bak)
-#   --no-merge-config   do not offer to add the new settings of an update to your esh.conf
-#   --no-backup         with --yes: do not make a backup of esh.conf before adding settings to it
+#   --no-merge-config   do not offer to bring your esh.conf up to date
+#   --no-backup         with --yes: do not make a backup of esh.conf before updating it
 #   --lang CODE         language of the messages, e.g. de or pt-pt (default: the language of your system)
 #   --deps              only check the programs ESH can use and offer to install the missing ones
 #   --repo URL          another repository (default: the one below, or $ESH_REPO)
@@ -565,40 +565,97 @@ install_files() {                    # install_files TARGET COMMIT
         say "$(t "Settings reset to the defaults. The old file was saved as %s" "$backup")"
     else
         say "${DIM}$(t "Your settings in %s were kept." "$conf")${RESET}"
-        merge_config "$SRC/script-opts/esh.conf" "$conf" "$commit"
+        merge_config "$SRC/script-opts/esh.conf" "$conf"
     fi
 }
 
-# Settings of the new esh.conf that the user's file does not have, found by name. Only whole "name=value" lines
-# count; the comment lines right above a setting travel with it. Values the user has are never looked at.
+# The new esh.conf, filled with the user's values: the layout and comments are those of the shipped file.
+# Settings listed in installer/renamed-settings.txt keep their value under the new name; settings the new
+# version no longer has are left out. Websites 2, 3 ... (not in the shipped file) are kept next to website 1.
 MERGE_AWK='
-FILENAME == ARGV[1] { l = $0; sub(/\r$/, "", l); if (match(l, /^[A-Za-z0-9_]+=/)) have[substr(l, 1, RLENGTH - 1)] = 1; next }
+BEGIN { np = split("browser_provider_ browser_custom_url_ key_browser_ word_click_provider_ word_click_custom_url_ key_word_click_ word_select_provider_ word_select_custom_url_ key_word_select_", P, " ") }
+function is_site(k,    i, n) {
+    for (i = 1; i <= np; i++) if (index(k, P[i]) == 1) {
+        n = substr(k, length(P[i]) + 1)
+        if (n ~ /^[0-9][0-9]?$/ && n + 0 > 0) return 1
+    }
+    return 0
+}
+{ sub(/\r$/, ""); sub(/^\357\273\277/, "") }
+FILENAME == ARGV[1] { if ($0 !~ /^#/ && NF == 2) { ro[++nr] = $1; rn[nr] = $2 }; next }
+FILENAME == ARGV[2] {
+    if (match($0, /^[A-Za-z0-9_]+=/)) {
+        k = substr($0, 1, RLENGTH - 1)
+        if (!(k in val)) order[++nu] = k
+        val[k] = substr($0, RLENGTH + 1)
+    }
+    next
+}
 {
-    l = $0; sub(/\r$/, "", l)
-    if (l ~ /^#/) { if (l !~ /^# =+/) buf[++nb] = l; next }
-    if (match(l, /^[A-Za-z0-9_]+=/)) {
-        k = substr(l, 1, RLENGTH - 1)
-        if (!(k in have)) {
-            if (mode == "names") print k
-            else { for (i = 1; i <= nb; i++) print buf[i]; print l; print "" }
+    line[++ns] = $0
+    if (match($0, /^[A-Za-z0-9_]+=/)) active[substr($0, 1, RLENGTH - 1)] = 1
+    else if (match($0, /^#[A-Za-z0-9_]+=/)) optional[substr($0, 2, RLENGTH - 2)] = 1
+}
+END {
+    for (i = 1; i <= nr; i++) {
+        o = ro[i]; n = rn[i]
+        if ((o in val) && !(o in active) && !(o in optional) && !(n in val)) {
+            val[n] = val[o]; delete val[o]
+            was[n] = (o in was) ? was[o] : o; gone[o] = 1
+            order[++nu] = n
         }
     }
-    nb = 0
+    for (i = 1; i <= ns; i++) {
+        l = line[i]
+        if (match(l, /^[A-Za-z0-9_]+=/)) {
+            k = substr(l, 1, RLENGTH - 1)
+            if (k in val) l = k "=" val[k]
+            else print "added " k > report
+            if (k in was) print "renamed " was[k] " -> " k > report
+            printf "%s%s", l, eol
+            for (p = 1; p <= np; p++) if (k == P[p] "1")
+                for (m = 2; m <= 99; m++) { x = P[p] m; if ((x in val) && !(x in active)) printf "%s=%s%s", x, val[x], eol }
+            continue
+        }
+        if (match(l, /^#[A-Za-z0-9_]+=/)) {
+            k = substr(l, 2, RLENGTH - 2)
+            if ((k in val) && !(k in active)) {
+                l = k "=" val[k]
+                if (k in was) print "renamed " was[k] " -> " k > report
+            }
+        }
+        printf "%s%s", l, eol
+    }
+    for (i = 1; i <= nu; i++) {
+        k = order[i]
+        if ((k in val) && !(k in active) && !(k in optional) && !(k in gone) && !is_site(k)) print "removed " k > report
+    }
 }'
 
-merge_config() {                     # merge_config SHIPPED_CONF USER_CONF COMMIT
-    local shipped="$1" conf="$2" commit="$3" names count shown backup="" eol add
-    names="$(awk -v mode=names "$MERGE_AWK" "$conf" "$shipped")"
-    [ -n "$names" ] || return 0
-    count="$(printf '%s\n' "$names" | wc -l | tr -d ' ')"
-    shown="$(printf '%s\n' "$names" | head -n 12 | tr '\n' ' ' | sed 's/ $//; s/ /, /g')"
-    [ "$count" -le 12 ] || shown="$shown, ..."
+names_of() {                         # names_of KIND REPORT -> COUNT and SHOWN (at most 12 names); fails when none
+    local names
+    names="$(sed -n "s/^$1 //p" "$2")"
+    [ -n "$names" ] || return 1
+    COUNT="$(printf '%s\n' "$names" | wc -l | tr -d ' ')"
+    SHOWN="$(printf '%s\n' "$names" | head -n 12 | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
+    [ "$COUNT" -le 12 ] || SHOWN="$SHOWN, ..."
+}
+
+merge_config() {                     # merge_config SHIPPED_CONF USER_CONF
+    local shipped="$1" conf="$2" renames="$SRC/installer/renamed-settings.txt" new="$TMP/esh.conf.new"
+    local report="$TMP/esh.conf.report" backup="" eol
+    [ -f "$renames" ] || renames=/dev/null
+    eol=$'\n'; if grep -q $'\r' "$conf" 2>/dev/null; then eol=$'\r\n'; fi
+    : > "$report"
+    LC_ALL=C awk -v report="$report" -v eol="$eol" "$MERGE_AWK" "$renames" "$conf" "$shipped" > "$new" && [ -s "$new" ] \
+        || { warn "$(t "Cannot write to %s" "$new")"; return 0; }
+    if cmp -s "$new" "$conf"; then return 0; fi
     say ""
-    say "$(t "New settings that your esh.conf does not have yet: %s" "${BOLD}$count${RESET}")"
-    say "  $shown"
-    say "${DIM}$(t "ESH works without them (it uses the defaults).")${RESET}"
+    if names_of added "$report"; then say "$(t "New settings that your esh.conf does not have yet: %s" "${BOLD}$COUNT${RESET}")"; say "  $SHOWN"; fi
+    if names_of renamed "$report"; then say "$(t "Renamed settings (your values are kept): %s" "${BOLD}$COUNT${RESET}")"; say "  $SHOWN"; fi
+    if names_of removed "$report"; then say "$(t "Obsolete settings that will be removed: %s" "${BOLD}$COUNT${RESET}")"; say "  $SHOWN"; fi
     [ -z "$NO_MERGE" ] || return 0
-    confirm "$(t "Add them to the end of your esh.conf? Your own values stay as they are.")" || return 0
+    confirm "$(t "Update your esh.conf to match this version? Your values are kept, your own comments are not.")" || return 0
     if [ -n "$YES" ]; then backup="${NO_BACKUP:+no}"
     else confirm "$(t "Save a backup copy of your esh.conf first?")" || backup=no; fi
     if [ "$backup" != no ]; then
@@ -606,12 +663,9 @@ merge_config() {                     # merge_config SHIPPED_CONF USER_CONF COMMI
         cp -p "$conf" "$backup" || { warn "$(t "Cannot write to %s" "$backup")"; return 0; }
         say "$(t "Backup saved: %s" "$backup")"
     fi
-    eol=$'\n'; if grep -q $'\r' "$conf" 2>/dev/null; then eol=$'\r\n'; fi
-    add="$(printf '%s\n' '' "# ============================== ADDED BY THE INSTALLER ($(date +%Y-%m-%d), ESH $(short "$commit")) ==============================" \
-        "# New settings of this version, with their defaults. Nothing above this line was changed." ''; awk -v mode=blocks "$MERGE_AWK" "$conf" "$shipped")"
-    if [ -s "$conf" ] && [ "$(tail -c 1 "$conf" | od -An -c | tr -d ' ')" != '\n' ]; then printf '%s' "$eol" >> "$conf"; fi
-    printf '%s\n' "$add" | while IFS= read -r l; do printf '%s%s' "$l" "$eol"; done >> "$conf" \
-        && ok "$(t "New settings added to esh.conf: %s" "$count")"
+    # (written into the existing file: a symbolic link and the file's permissions stay)
+    if cat "$new" > "$conf"; then ok "$(t "esh.conf updated.")"
+    else warn "$(t "Cannot write to %s" "$conf")"; fi
 }
 
 # ---- main -------------------------------------------------------------------------------------------

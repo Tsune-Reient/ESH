@@ -633,7 +633,7 @@
 	"Up to date.": "Uppdaterad.",
 	"Check for updates": "Sök efter uppdateringar",
 	"Update ESH": "Uppdatera ESH",
-	"new settings are added to esh.conf; a backup is saved first": "nya inställningar läggs till i esh.conf; en säkerhetskopia sparas först",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf uppdateras till den nya versionen; först sparas en säkerhetskopia",
 	"Update ESH, leave esh.conf alone": "Uppdatera ESH, rör inte esh.conf",
 	"Open changelog": "Öppna ändringsloggen",
 	"Quit mpv": "Avsluta mpv",

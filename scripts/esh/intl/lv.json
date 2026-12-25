@@ -633,7 +633,7 @@
 	"Up to date.": "Jaunākā versija.",
 	"Check for updates": "Meklēt atjauninājumus",
 	"Update ESH": "Atjaunināt ESH",
-	"new settings are added to esh.conf; a backup is saved first": "jaunie iestatījumi tiek pievienoti esh.conf; vispirms tiek saglabāta rezerves kopija",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf tiek atjaunināts atbilstoši jaunajai versijai; vispirms saglabā rezerves kopiju",
 	"Update ESH, leave esh.conf alone": "Atjaunināt ESH, neskarot esh.conf",
 	"Open changelog": "Atvērt izmaiņu sarakstu",
 	"Quit mpv": "Iziet no mpv",

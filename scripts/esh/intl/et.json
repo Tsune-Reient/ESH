@@ -633,7 +633,7 @@
 	"Up to date.": "Ajakohane.",
 	"Check for updates": "Otsi uuendusi",
 	"Update ESH": "Uuenda ESH",
-	"new settings are added to esh.conf; a backup is saved first": "uued seaded lisatakse faili esh.conf; enne tehakse varukoopia",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf uuendatakse uue versiooni järgi; enne salvestatakse varukoopia",
 	"Update ESH, leave esh.conf alone": "Uuenda ESH, jäta esh.conf puutumata",
 	"Open changelog": "Ava muudatuste logi",
 	"Quit mpv": "Sulge mpv",

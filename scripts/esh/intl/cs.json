@@ -633,7 +633,7 @@
 	"Up to date.": "Aktuální.",
 	"Check for updates": "Zkontrolovat aktualizace",
 	"Update ESH": "Aktualizovat ESH",
-	"new settings are added to esh.conf; a backup is saved first": "nová nastavení se přidají do esh.conf; nejdřív se uloží záloha",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf se upraví podle nové verze; nejprve se uloží záloha",
 	"Update ESH, leave esh.conf alone": "Aktualizovat ESH, esh.conf nechat beze změny",
 	"Open changelog": "Otevřít seznam změn",
 	"Quit mpv": "Ukončit mpv",

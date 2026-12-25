@@ -633,7 +633,7 @@
 	"Up to date.": "已是最新。",
 	"Check for updates": "检查更新",
 	"Update ESH": "更新 ESH",
-	"new settings are added to esh.conf; a backup is saved first": "新设置会添加到 esh.conf；会先保存备份",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf 会按新版本更新；会先保存备份",
 	"Update ESH, leave esh.conf alone": "更新 ESH，不改动 esh.conf",
 	"Open changelog": "打开更新日志",
 	"Quit mpv": "退出 mpv",

@@ -633,7 +633,7 @@
 	"Up to date.": "Усталявана апошняя версія.",
 	"Check for updates": "Праверыць абнаўленні",
 	"Update ESH": "Абнавіць ESH",
-	"new settings are added to esh.conf; a backup is saved first": "новыя налады дадаюцца ў esh.conf; спачатку захоўваецца рэзервовая копія",
+	"esh.conf is updated to match the new version; a backup is saved first": "esh.conf абнаўляецца пад новую версію; спачатку захоўваецца рэзервовая копія",
 	"Update ESH, leave esh.conf alone": "Абнавіць ESH, не кранаючы esh.conf",
 	"Open changelog": "Адкрыць спіс змен",
 	"Quit mpv": "Выйсці з mpv",

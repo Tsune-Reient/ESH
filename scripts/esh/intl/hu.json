@@ -633,7 +633,7 @@
 	"Up to date.": "Naprakész.",
 	"Check for updates": "Frissítések keresése",
 	"Update ESH": "ESH frissítése",
-	"new settings are added to esh.conf; a backup is saved first": "az új beállítások bekerülnek az esh.conf fájlba; előtte biztonsági másolat készül",
+	"esh.conf is updated to match the new version; a backup is saved first": "az esh.conf az új verzióhoz igazodik; előtte biztonsági mentés készül",
 	"Update ESH, leave esh.conf alone": "ESH frissítése, az esh.conf marad",
 	"Open changelog": "Változásnapló megnyitása",
 	"Quit mpv": "Kilépés az mpv-ből",
