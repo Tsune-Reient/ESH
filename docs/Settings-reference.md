@@ -8,6 +8,7 @@ The first column is the name in `esh.conf`; the second is the name in the settin
 |---|---|---|---|
 | `source_lang` | Source language | (not set) | Language of the subtitles (`en`, `ru`, `de`, `fr`, `es`, `pt-br` …), or `auto` to let the service detect it (see [auto-detect](Features.md#the-source-language-auto-detect)). Empty means not set: nothing is translated and the [welcome window](Installation.md#welcome-window-and-menu-language) asks for it. The menu offers a list of about 70 languages; a code that is not on it can be written in the `.conf` file. |
 | `target_lang` | Target language | (not set) | Language to translate into. Picked from the same list (without *auto*). Empty means not set, as above. |
+| `favorite_languages` | Favorite languages (★ in the language lists) | empty | Codes, comma-separated: `ja,ru`. Listed first in both lists. |
 | `browser` | Open in browser | default | The browser that opens websites (Search in browser, Click-a-Word). `default` is the system's default browser; otherwise the id of an installed browser, as the menu writes it (see [Browser for websites](Features.md#browser-for-websites)). A browser that is not installed is ignored and the default browser opens instead. |
 | `menu_theme` | Menu theme | auto | The look of this menu, applied at once: `auto` (the default: `uosc` when uosc is installed, `mpv` otherwise), `mpv` (like mpv's own menus: a black, see-through box with the selected row in white), `classic` (a dark, square panel with a thin border, a blue selection and orange headings, and the biggest of the themes), `vibe` (a dark panel with a thin border, rounded corners and orange accents, with rows like uosc's: thin lines, a bar beside the selection, chevrons) or `uosc` (like the menus of uosc). The list previews each theme as you move through it. |
 | `menu_palette` | Color theme | ui | A color theme laid over the menu theme, in **General › Menu appearance › Colors**: *Match the playback UI* (`ui`, the default: see [Colors of your player UI](Appearance.md)); *Player UIs* (`ui-modernz`, `ui-modernx`, `ui-uosc`: those UIs with their default colors); Catppuccin (Latte, Frappé, Macchiato, Mocha); dark: Nord, Arc Dark, Dracula, Gruvbox Dark, Tokyo Night, One Dark, Rosé Pine, Solarized Dark, Monokai, Everforest Dark, Kanagawa, Ayu Mirage, Material Ocean, AMOLED Black; colorful: Synthwave, Crimson, Matrix, Deep Ocean, Sunset, Midnight Gold; light: Gruvbox Light, Solarized Light, GitHub Light, Rosé Pine Dawn, Everforest Light, Sakura, Sepia, Mint, Lavender. Empty is the theme's own colors. It changes colors only, works with every menu theme, and a color you set by itself still wins. The Detailed panel and the subtitle browser follow it. The values for the file are `catppuccin-latte`, `catppuccin-frappe`, `catppuccin-macchiato`, `catppuccin-mocha`, `nord`, `arc`, `dracula`, `gruvbox-dark`, `gruvbox-light`, `tokyo-night`, `one-dark`, `rose-pine`, `solarized-dark`, `solarized-light`, `monokai`, `everforest-dark`, `kanagawa`, `ayu-mirage`, `material-ocean`, `amoled`, `synthwave`, `crimson`, `matrix`, `deep-ocean`, `sunset`, `midnight-gold`, `github-light`, `rose-pine-dawn`, `everforest-light`, `sakura`, `sepia`, `mint`, `lavender`. |
@@ -217,6 +218,7 @@ Menu groups: **Translation keys** (the website keys, then Auto-translation and H
 | `key_hover` | Hover translation on/off | `Alt+h` |
 | `key_detail` | Detailed mode on/off | `Alt+d` |
 | `key_copy` | Copy subtitle | `Ctrl+Alt+c` |
+| `key_copy_translation` | Copy translation | `Ctrl+C` (Ctrl+Shift+c) |
 | `key_settings` | Open settings | `Alt+m` |
 | `key_subtitle_browser` | Subtitle browser on/off | `Alt+b` |
 | `key_word_click_1` | Click-a-Word button 1 | `MBTN_LEFT` |
@@ -272,7 +274,7 @@ The email and the keys are also shown in the service list of **Hover** and **Aut
 | Setting | Menu name | Default | Meaning |
 |---|---|---|---|
 | `context` | Merge split sentences | yes | Translate lines that belong to one sentence together. |
-| `auto_preload` | Preload ahead (lines) | 6 | With Auto-translation and the LLM service: translate this many lines ahead of the video, in the background, so they are ready when they appear. 0: off. |
+| `auto_preload` | Preload ahead (lines) | 6 | With Auto-translation: translate this many lines ahead of the video, in the background, so they are ready when they appear (services other than the LLM: at most 3). 0: off. |
 | `auto_preload_parallel` | Preload requests at once | 2 | How many of those requests run at the same time. |
 | `swap_same_language` | Reverse for subtitles in my language | yes | A subtitle in the target language is translated the other way (this session only, never saved). Choosing, in the menu, a language that the other one already uses swaps the two. |
 | `skip_other_languages` | Ignore other languages | yes | Hover and Auto-translation are off for a subtitle that is in neither language. `no` treats it as being in the source language. |

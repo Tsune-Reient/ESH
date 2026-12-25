@@ -125,6 +125,7 @@ Every key can be changed in the menu (**Keybindings**, then press the new key), 
 | Hover translation on / off | `Alt+h` | `key_hover` |
 | Detailed mode on / off | `Alt+d` | `key_detail` |
 | Copy the subtitle | `Ctrl+Alt+c` | `key_copy` |
+| Copy the translation | `Ctrl+Shift+c` | `key_copy_translation` |
 | Open (and close) the settings menu | `Alt+m` | `key_settings` |
 | Open (and close) the Subtitle browser | `Alt+b` | `key_subtitle_browser` |
 | Debug view on / off | `Ctrl+Alt+d` | `key_debug` |

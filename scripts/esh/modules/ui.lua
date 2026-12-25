@@ -1220,7 +1220,7 @@ function ui.list(spec)
         local scores = {}
         for index, entry in ipairs(entries) do
             local shown
-            if entry.header then shown = #tokens == 0
+            if entry.header or entry.idle then shown = #tokens == 0
             elseif entry.sticky then shown = true
             elseif #tokens == 0 then shown = not entry.deep
             else
@@ -1306,7 +1306,49 @@ function ui.list(spec)
         for _, entry in ipairs(entries) do if entry.id == id then return id end end
     end
     refilter(find(spec.focus) or find(spec.first) or (entries[1] and entries[1].id))
+    -- a list opened again (a language was chosen, a favorite marked) stays where it was: the same row at the same height
+    if spec.view and entry_at(pos) and entry_at(pos).id == spec.view.id then
+        top, centre = pos - spec.view.offset, false
+    end
+    screen.view = function()
+        local entry = entry_at(pos)
+        return entry and {id = entry.id, offset = pos - top}
+    end
     screen.on_open = announce
+
+    local area -- where the rows and the scroll bar were last drawn
+    local drag -- while the scroll bar is held: the distance from the pointer to the top of the thumb
+    -- Moves the view, not the highlight: the highlight stays under the pointer (or inside the view), so that
+    -- moving the mouse afterwards does not jump back.
+    local function scroll_to(row)
+        if not area then return end
+        local limit = math.max(1, #matches - area.rows + 1)
+        top = math.max(1, math.min(row, limit))
+        local x, y = ui.mouse()
+        if x and x >= area.x0 and x < area.x1 and y >= area.y0 and y < area.y0 + area.rows * area.row_h then
+            pos = top + math.floor((y - area.y0) / area.row_h)
+            ui.hover_id, button_at = "row:" .. pos, nil
+        end
+        pos = math.max(top, math.min(pos, top + area.rows - 1, #matches))
+        -- never on a heading, if a row of the view is not one
+        if is_header(pos) then
+            for position = top, math.min(#matches, top + area.rows - 1) do
+                if not is_header(position) then pos = position; break end
+            end
+        end
+        announce()
+        ui.redraw()
+    end
+    local function drag_to(y)
+        local travel = area.rows * area.row_h - area.thumb
+        local share = travel > 0 and (y - drag - area.y0) / travel or 0
+        scroll_to(1 + math.floor(share * (#matches - area.rows) + 0.5))
+    end
+    screen.on_move = function()
+        local _, y = ui.mouse()
+        if drag and y then drag_to(y) end
+    end
+    screen.on_release = function() drag = nil end
 
     local list_w, measured_for = 0, nil -- the widest the panel has been: it only grows, so typing does not make it jump
     screen.draw = function()
@@ -1382,13 +1424,17 @@ function ui.list(spec)
                     bodies[#bodies + 1] = ui.body(size, entry.text)
                         .. (entry.detail and ("\\h\\h\\h\\h\\h\\h" .. ui.body(size * 0.78, entry.detail)) or "")
                         .. (entry.shown and ("\\h\\h\\h\\h\\h\\h\\h\\h" .. ui.body(size * 0.9, entry.shown)) or "")
-                        .. (entry.remove and "\\h\\h\\h\\h\\h\\h" or "") .. (entry.swatch and "\\h\\h\\h\\h\\h\\h" or "")
-                    estimate = math.max(estimate, ui.text_w(entry.text, size) + (entry.remove and 24 * S or 0)
+                        .. ((entry.remove or entry.star) and "\\h\\h\\h\\h\\h\\h" or "") .. (entry.swatch and "\\h\\h\\h\\h\\h\\h" or "")
+                    estimate = math.max(estimate, ui.text_w(entry.text, size) + ((entry.remove or entry.star) and 28 * S or 0)
                         + (entry.detail and (2 * pad + ui.text_w(entry.detail, size * 0.78)) or 0)
                         + (entry.shown and (2 * pad + ui.text_w(entry.shown, size * 0.9)) or 0))
                 end
             end
-            list_w = math.max(list_w, (ui.measure(bodies) or estimate) + 2 * pad)
+            local stars = 0 -- (the room of the favorite mark: libass does not measure the spaces left for it)
+            for _, index in ipairs(matches) do
+                if entries[index].star then stars = 28 * S; break end
+            end
+            list_w = math.max(list_w, (ui.measure(bodies) or estimate) + 2 * pad + stars)
             if buttons then -- (the buttons, side by side, fit too)
                 local total = 0
                 for _, button in ipairs(buttons) do
@@ -1456,7 +1502,7 @@ function ui.list(spec)
                 end
                 local ink = selected and theme.sel_text or theme.text
                 local faint = selected and theme.sel_dim or theme.dim
-                local right = x1 - pad - sb - (entry.remove and 22 * S or 0)
+                local right = x1 - pad - sb - (entry.remove and 22 * S or 0) - (entry.star and 28 * S or 0)
                 local label = entry.text
                 if theme.chevrons and label:find("›%s*$") then
                     -- a row that opens a menu: a chevron at the right edge instead of the › in its text
@@ -1505,6 +1551,14 @@ function ui.list(spec)
                 events[#events + 1] = ass_text(x0 + pad, y + (row_h - size * 1.2) / 2, size, ink, label,
                     {clip = {x0, y, show_detail and detail_x - 3 * S or right, y + row_h}})
                 local hit = {id = "row:" .. position, pos = position, x0 = x0, x1 = x1, y0 = y, y1 = y + row_h}
+                if entry.star then -- a favorite mark: filled when set, outlined when not
+                    local cx = x1 - pad - sb - 10 * S
+                    local over = ui.hover_id == "row:" .. position and mouse_x and mouse_x >= cx - 14 * S
+                        and mouse_x < cx + 14 * S
+                    events[#events + 1] = ass_text(cx, y + row_h / 2, size * 1.05,
+                        over and ink or entry.star.on and theme.accent or faint, entry.star.on and "★" or "☆", {an = 5})
+                    hit.star_from, hit.star_to = cx - 14 * S, cx + 14 * S
+                end
                 if entry.remove then
                     events[#events + 1] = ass_text(x1 - pad - sb - 10 * S, y + row_h / 2, size * 1.15,
                         over_remove and theme.bad or faint, "×", {an = 5, bold = true})
@@ -1513,11 +1567,16 @@ function ui.list(spec)
                 ui.hits[#ui.hits + 1] = hit
             end
         end
+        area = {x0 = x0, x1 = x1, y0 = body, row_h = row_h, rows = rows, thumb = 0}
         if sb > 0 then
             local track = rows * row_h
             local thumb = math.max(14 * S, track * rows / #matches)
             local offset = (track - thumb) * (top - 1) / math.max(1, #matches - rows)
-            events[#events + 1] = ass_rect(x1 - 8 * S, body + offset, x1 - 4 * S, body + offset + thumb, theme.dim, 0x30)
+            area.thumb, area.thumb_y = thumb, body + offset
+            events[#events + 1] = ass_rect(x1 - 8 * S, body + offset, x1 - 4 * S, body + offset + thumb, theme.dim,
+                drag and 0x00 or 0x30)
+            -- (wider than it looks, to be easy to grab)
+            ui.hits[#ui.hits + 1] = {id = "scrollbar", scrollbar = true, x0 = x1 - 16 * S, x1 = x1, y0 = body, y1 = body + track}
         end
         local foot = body + rows * row_h + 2 * S
         if hint or counter_below then
@@ -1582,15 +1641,18 @@ function ui.list(spec)
         elseif name == "PGDWN" then move(8)
         elseif name == "HOME" then pos = 1; settle(); announce(); ui.redraw()
         elseif name == "END" then pos = #matches; settle(); announce(); ui.redraw()
-        elseif name == "WHEEL_UP" then move(-1)
-        elseif name == "WHEEL_DOWN" then move(1)
+        elseif name == "WHEEL_UP" or name == "WHEEL_DOWN" then
+            local step = name == "WHEEL_UP" and -1 or 1
+            if area and #matches > area.rows then scroll_to(top + 3 * step) else move(step) end
         elseif name == "ENTER" or name == "KP_ENTER" then activate(entry_at(pos))
         elseif base == "LEFT" or base == "RIGHT" then
             -- A row that has values changes them. Otherwise the arrows navigate only where the row says
             -- so: Right on a row that ends in ›, Left on a ‹ Back row; on any other row they do nothing.
             local entry = entry_at(pos)
             if not entry then return end
-            if entry.cycle and entry.cycle(base == "LEFT" and -1 or 1, modifiers, filter) then
+            if entry.star and base == "RIGHT" then
+                entry.star.toggle(filter)
+            elseif entry.cycle and entry.cycle(base == "LEFT" and -1 or 1, modifiers, filter) then
                 return -- the row changed its value (and drew the list again)
             elseif base == "RIGHT" then
                 if entry.opens or entry.text:find("›%s*$") then activate(entry) end
@@ -1608,12 +1670,22 @@ function ui.list(spec)
                 hit.ghost() -- (a faded menu: the one on the left goes back, the one on the right opens)
             elseif hit and hit.action then
                 hit.action() -- (one of the buttons)
+            elseif hit and hit.scrollbar then
+                local _, y = ui.mouse()
+                -- held by the thumb, it follows the pointer; elsewhere the thumb jumps there first
+                drag = y >= area.thumb_y and y < area.thumb_y + area.thumb and y - area.thumb_y or area.thumb / 2
+                drag_to(y)
             elseif hit and hit.pos then
                 button_at = nil
                 pos = hit.pos
                 announce()
                 local mouse_x = ui.mouse()
-                activate(entry_at(pos), hit.remove_from and mouse_x and mouse_x >= hit.remove_from)
+                local entry = entry_at(pos)
+                if entry and entry.star and mouse_x and mouse_x >= hit.star_from and mouse_x < hit.star_to then
+                    entry.star.toggle(filter)
+                else
+                    activate(entry, hit.remove_from and mouse_x and mouse_x >= hit.remove_from)
+                end
             end
         elseif name == "BS" or name == "Ctrl+u" then
             if filter ~= "" then

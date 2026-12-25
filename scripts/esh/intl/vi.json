@@ -642,5 +642,11 @@
 	"Missing programs": "Chương trình còn thiếu",
 	"Install missing programs": "Cài các chương trình còn thiếu",
 	"opens a terminal window that asks for each one": "mở cửa sổ terminal và hỏi từng chương trình",
-	"No terminal window could be opened. Run the commands above yourself.": "Không thể mở cửa sổ terminal. Hãy tự chạy các lệnh ở trên."
+	"No terminal window could be opened. Run the commands above yourself.": "Không thể mở cửa sổ terminal. Hãy tự chạy các lệnh ở trên.",
+	"Favorites": "Yêu thích",
+	"All languages": "Tất cả ngôn ngữ",
+	"→ or ★: favorite": "→ hoặc ★: yêu thích",
+	"Copy translation": "Sao chép bản dịch",
+	"Translation copied": "Đã sao chép bản dịch",
+	"No translation to copy": "Không có bản dịch để sao chép"
 }

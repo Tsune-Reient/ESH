@@ -642,5 +642,11 @@
 	"Missing programs": "Недостающие программы",
 	"Install missing programs": "Установить недостающие программы",
 	"opens a terminal window that asks for each one": "открывает окно терминала, которое спросит о каждой",
-	"No terminal window could be opened. Run the commands above yourself.": "Не удалось открыть окно терминала. Выполните команды выше самостоятельно."
+	"No terminal window could be opened. Run the commands above yourself.": "Не удалось открыть окно терминала. Выполните команды выше самостоятельно.",
+	"Favorites": "Избранные",
+	"All languages": "Все языки",
+	"→ or ★: favorite": "→ или ★: в избранное",
+	"Copy translation": "Копировать перевод",
+	"Translation copied": "Перевод скопирован",
+	"No translation to copy": "Нет перевода для копирования"
 }

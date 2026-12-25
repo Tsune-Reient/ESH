@@ -642,5 +642,11 @@
 	"Missing programs": "缺少的程式",
 	"Install missing programs": "安裝缺少的程式",
 	"opens a terminal window that asks for each one": "開啟終端機視窗並逐一詢問",
-	"No terminal window could be opened. Run the commands above yourself.": "無法開啟終端機視窗。請自行執行上方的命令。"
+	"No terminal window could be opened. Run the commands above yourself.": "無法開啟終端機視窗。請自行執行上方的命令。",
+	"Favorites": "我的最愛",
+	"All languages": "所有語言",
+	"→ or ★: favorite": "→ 或 ★：加入最愛",
+	"Copy translation": "複製譯文",
+	"Translation copied": "已複製譯文",
+	"No translation to copy": "沒有可複製的譯文"
 }

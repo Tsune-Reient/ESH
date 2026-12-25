@@ -642,5 +642,11 @@
 	"Missing programs": "Відсутні програми",
 	"Install missing programs": "Установити відсутні програми",
 	"opens a terminal window that asks for each one": "відкриває вікно термінала, яке запитає про кожну",
-	"No terminal window could be opened. Run the commands above yourself.": "Не вдалося відкрити вікно термінала. Виконайте команди вище самостійно."
+	"No terminal window could be opened. Run the commands above yourself.": "Не вдалося відкрити вікно термінала. Виконайте команди вище самостійно.",
+	"Favorites": "Обрані",
+	"All languages": "Усі мови",
+	"→ or ★: favorite": "→ або ★: в обрані",
+	"Copy translation": "Копіювати переклад",
+	"Translation copied": "Переклад скопійовано",
+	"No translation to copy": "Немає перекладу для копіювання"
 }

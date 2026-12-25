@@ -642,5 +642,11 @@
 	"Missing programs": "缺少的程序",
 	"Install missing programs": "安装缺少的程序",
 	"opens a terminal window that asks for each one": "打开终端窗口并逐个询问",
-	"No terminal window could be opened. Run the commands above yourself.": "无法打开终端窗口。请自行运行上面的命令。"
+	"No terminal window could be opened. Run the commands above yourself.": "无法打开终端窗口。请自行运行上面的命令。",
+	"Favorites": "收藏",
+	"All languages": "所有语言",
+	"→ or ★: favorite": "→ 或 ★：收藏",
+	"Copy translation": "复制译文",
+	"Translation copied": "已复制译文",
+	"No translation to copy": "没有可复制的译文"
 }

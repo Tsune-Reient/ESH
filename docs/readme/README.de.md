@@ -111,6 +111,7 @@ Alle Details für jedes System stehen unter [Installation](../Installation.md).
 | Einstellungsmenü | `Alt+m` |
 | Untertitel-Browser | `Alt+b` |
 | Untertitel kopieren | `Ctrl+Alt+c` |
+| Übersetzung kopieren | `Ctrl+Shift+c` |
 | Wort auf einer Website öffnen | Linksklick auf das Wort |
 | Wendung übersetzen und öffnen | `Ctrl` + über die Wörter ziehen |
 | Wort speichern | Mittelklick auf das Wort |

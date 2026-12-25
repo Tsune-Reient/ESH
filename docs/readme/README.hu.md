@@ -111,6 +111,7 @@ A rendszerenkénti részletek: [Installation](../Installation.md).
 | Beállítások menü | `Alt+m` |
 | Feliratböngésző | `Alt+b` |
 | Felirat másolása | `Ctrl+Alt+c` |
+| Fordítás másolása | `Ctrl+Shift+c` |
 | Szó megnyitása weboldalon | bal kattintás a szón |
 | Kifejezés fordítása és megnyitása | `Ctrl` + húzás a szavakon |
 | Szó mentése | középső kattintás a szón |

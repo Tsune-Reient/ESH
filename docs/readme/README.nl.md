@@ -111,6 +111,7 @@ Alle details per systeem staan in [Installation](../Installation.md).
 | Instellingenmenu | `Alt+m` |
 | Ondertitelbrowser | `Alt+b` |
 | De ondertitel kopiëren | `Ctrl+Alt+c` |
+| Vertaling kopiëren | `Ctrl+Shift+c` |
 | Een woord op een website openen | linksklik op het woord |
 | Een zinsdeel vertalen en openen | `Ctrl` + over de woorden slepen |
 | Het woord opslaan | middelklik op het woord |

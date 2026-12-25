@@ -642,5 +642,11 @@
 	"Missing programs": "Fehlende Programme",
 	"Install missing programs": "Fehlende Programme installieren",
 	"opens a terminal window that asks for each one": "öffnet ein Terminalfenster, das bei jedem nachfragt",
-	"No terminal window could be opened. Run the commands above yourself.": "Es konnte kein Terminalfenster geöffnet werden. Führe die Befehle oben selbst aus."
+	"No terminal window could be opened. Run the commands above yourself.": "Es konnte kein Terminalfenster geöffnet werden. Führe die Befehle oben selbst aus.",
+	"Favorites": "Favoriten",
+	"All languages": "Alle Sprachen",
+	"→ or ★: favorite": "→ oder ★: Favorit",
+	"Copy translation": "Übersetzung kopieren",
+	"Translation copied": "Übersetzung kopiert",
+	"No translation to copy": "Keine Übersetzung zum Kopieren"
 }

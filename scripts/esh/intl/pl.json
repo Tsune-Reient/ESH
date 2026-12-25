@@ -642,5 +642,11 @@
 	"Missing programs": "Brakujące programy",
 	"Install missing programs": "Zainstaluj brakujące programy",
 	"opens a terminal window that asks for each one": "otwiera okno terminala, które pyta o każdy z nich",
-	"No terminal window could be opened. Run the commands above yourself.": "Nie udało się otworzyć okna terminala. Uruchom powyższe polecenia samodzielnie."
+	"No terminal window could be opened. Run the commands above yourself.": "Nie udało się otworzyć okna terminala. Uruchom powyższe polecenia samodzielnie.",
+	"Favorites": "Ulubione",
+	"All languages": "Wszystkie języki",
+	"→ or ★: favorite": "→ lub ★: ulubiony",
+	"Copy translation": "Kopiuj tłumaczenie",
+	"Translation copied": "Skopiowano tłumaczenie",
+	"No translation to copy": "Brak tłumaczenia do skopiowania"
 }

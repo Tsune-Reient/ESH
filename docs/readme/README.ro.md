@@ -111,6 +111,7 @@ Toate detaliile pentru fiecare sistem sunt în [Installation](../Installation.md
 | Meniul de setări | `Alt+m` |
 | Browser de subtitrări | `Alt+b` |
 | Copiază subtitrarea | `Ctrl+Alt+c` |
+| Copiază traducerea | `Ctrl+Shift+c` |
 | Deschide un cuvânt pe un site | clic stânga pe cuvânt |
 | Traduce și deschide o expresie | `Ctrl` + tragere peste cuvinte |
 | Salvează cuvântul | clic pe mijloc pe cuvânt |

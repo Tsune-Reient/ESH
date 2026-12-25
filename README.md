@@ -109,6 +109,7 @@ Full details for every system are in [Installation](docs/Installation.md).
 | Settings menu | `Alt+m` |
 | Subtitle browser | `Alt+b` |
 | Copy the subtitle | `Ctrl+Alt+c` |
+| Copy the translation | `Ctrl+Shift+c` |
 | Open a word in a website | left click on the word |
 | Translate and open a phrase | `Ctrl` + drag over the words |
 | Save the word | middle click on the word |

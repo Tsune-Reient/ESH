@@ -192,7 +192,7 @@ The bar to follow is found by itself (**Follow**, *Auto*): the UI script in mpv'
 ![Auto-translation](../assets/screenshots/auto-translation.png)
 Translates every subtitle as it plays and shows the translation next to it: above the subtitle when it is in the lower half of the window, below it when it is in the upper half. It always starts **off**; turn it on and off with the Auto-translation key (`Alt+t`). It never opens a browser. The service used is **Translator** (in the **Auto-translation** menu): MyMemory by default, or any service from its **Advanced ›** list. See [Translation services](Translation-services.md#translation-services-api).
 
-**Preloading** (**Advanced › Translation behavior › Preload ahead**, 6 lines by default): a model that answers more slowly than the subtitles come cannot keep up when every line is translated as it appears. With Auto-translation on and the LLM service, the next lines are translated in the background, a few requests at a time, and are ready when they appear. The lines come from the subtitle track read whole: an external SRT/VTT, or an embedded or ASS track read with ffmpeg (so ffmpeg must be installed); a track that cannot be read (picture subtitles, a stream) is not preloaded. Only the LLM service is preloaded: the others have quotas or are quick. A failed request pauses preloading for 30 seconds. Preloading sends the same text that Auto-translation would, so nothing is translated twice; lines you skip over are translated for nothing (set it to 0 to turn it off). If it is still too slow, the model itself is the limit: use a smaller or non-thinking model.
+**Preloading** (**Advanced › Translation behavior › Preload ahead**, 6 lines by default): a service that answers more slowly than the subtitles come cannot keep up when every line is translated as it appears. With Auto-translation on, the next lines are translated in the background, a few requests at a time, and are ready when they appear. The lines come from the subtitle track read whole: an external SRT/VTT, or an embedded or ASS track read with ffmpeg (so ffmpeg must be installed); a track that cannot be read (picture subtitles, a stream) is not preloaded. The LLM service is preloaded that far; the others, which count characters, at most 3 lines ahead. A failed request pauses preloading for 30 seconds. Preloading sends the same text that Auto-translation would, so nothing is translated twice; lines you skip over are translated for nothing (set it to 0 to turn it off). If it is still too slow, the service itself is the limit: choose a faster one, or for an LLM a smaller or non-thinking model.
 
 **Merge split sentences** (on by default; **Advanced › Translation behavior**): subtitles often split one sentence over several lines ("I was going to" / "tell you that we should leave."). Translating each line alone loses the sentence, so lines that continue each other are translated together and each of them shows the translation of the whole sentence. The next lines are read from the subtitle file (an external SRT/VTT, or an embedded text track read with ffmpeg) when possible, so even the first line already knows its continuation. Otherwise only the lines shown just before are used. Styled ASS/SSA tracks cannot be read ahead for this (only the lines shown just before are used), and picture subtitles (PGS, DVD, DVB) cannot be read at all.
 
@@ -227,7 +227,9 @@ To translate such subtitles anyway (as if they were in the source language), tur
 
 ## Copy subtitle
 
-Copies the text of the current subtitle to the clipboard.
+Copies the text of the current subtitle to the clipboard (`Ctrl+Alt+c`).
+
+**Copy translation** (`Ctrl+Shift+c`) copies only the translation shown beside it by Auto-translation, from a service or from a subtitle track.
 
 ## Subtitles instead of a translation
 

@@ -642,5 +642,11 @@
 	"Missing programs": "Manglende programmer",
 	"Install missing programs": "Installer manglende programmer",
 	"opens a terminal window that asks for each one": "åbner et terminalvindue, der spørger for hvert enkelt",
-	"No terminal window could be opened. Run the commands above yourself.": "Der kunne ikke åbnes et terminalvindue. Kør selv kommandoerne ovenfor."
+	"No terminal window could be opened. Run the commands above yourself.": "Der kunne ikke åbnes et terminalvindue. Kør selv kommandoerne ovenfor.",
+	"Favorites": "Favoritter",
+	"All languages": "Alle sprog",
+	"→ or ★: favorite": "→ eller ★: favorit",
+	"Copy translation": "Kopiér oversættelsen",
+	"Translation copied": "Oversættelsen er kopieret",
+	"No translation to copy": "Ingen oversættelse at kopiere"
 }

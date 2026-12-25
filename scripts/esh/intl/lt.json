@@ -642,5 +642,11 @@
 	"Missing programs": "Trūkstamos programos",
 	"Install missing programs": "Įdiegti trūkstamas programas",
 	"opens a terminal window that asks for each one": "atveria terminalo langą, kuris klausia dėl kiekvienos",
-	"No terminal window could be opened. Run the commands above yourself.": "Nepavyko atverti terminalo lango. Įvykdykite aukščiau esančias komandas patys."
+	"No terminal window could be opened. Run the commands above yourself.": "Nepavyko atverti terminalo lango. Įvykdykite aukščiau esančias komandas patys.",
+	"Favorites": "Mėgstamos",
+	"All languages": "Visos kalbos",
+	"→ or ★: favorite": "→ arba ★: į mėgstamas",
+	"Copy translation": "Kopijuoti vertimą",
+	"Translation copied": "Vertimas nukopijuotas",
+	"No translation to copy": "Nėra vertimo, kurį kopijuoti"
 }

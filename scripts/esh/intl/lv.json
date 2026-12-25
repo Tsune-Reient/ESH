@@ -642,5 +642,11 @@
 	"Missing programs": "Trūkstošās programmas",
 	"Install missing programs": "Instalēt trūkstošās programmas",
 	"opens a terminal window that asks for each one": "atver termināļa logu, kas jautā par katru",
-	"No terminal window could be opened. Run the commands above yourself.": "Neizdevās atvērt termināļa logu. Izpildiet iepriekš redzamās komandas paši."
+	"No terminal window could be opened. Run the commands above yourself.": "Neizdevās atvērt termināļa logu. Izpildiet iepriekš redzamās komandas paši.",
+	"Favorites": "Izlase",
+	"All languages": "Visas valodas",
+	"→ or ★: favorite": "→ vai ★: izlasē",
+	"Copy translation": "Kopēt tulkojumu",
+	"Translation copied": "Tulkojums nokopēts",
+	"No translation to copy": "Nav tulkojuma, ko kopēt"
 }

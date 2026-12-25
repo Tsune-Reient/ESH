@@ -642,5 +642,11 @@
 	"Missing programs": "不足しているプログラム",
 	"Install missing programs": "不足しているプログラムをインストール",
 	"opens a terminal window that asks for each one": "ターミナルを開き、1 つずつ確認します",
-	"No terminal window could be opened. Run the commands above yourself.": "ターミナルを開けませんでした。上のコマンドをご自身で実行してください。"
+	"No terminal window could be opened. Run the commands above yourself.": "ターミナルを開けませんでした。上のコマンドをご自身で実行してください。",
+	"Favorites": "お気に入り",
+	"All languages": "すべての言語",
+	"→ or ★: favorite": "→ または ★：お気に入り",
+	"Copy translation": "翻訳をコピー",
+	"Translation copied": "翻訳をコピーしました",
+	"No translation to copy": "コピーする翻訳がありません"
 }

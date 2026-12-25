@@ -47,7 +47,7 @@ local setting_labels = {
     {"translation_font", "Translation font"}, {"translation_font_size", "Translation font size"},
     -- keys and mouse
     {"key_auto", "Auto-translation on/off"}, {"key_hover", "Hover translation on/off"},
-    {"key_copy", "Copy subtitle"},
+    {"key_copy", "Copy subtitle"}, {"key_copy_translation", "Copy translation"},
     {"key_settings", "Open settings"}, {"key_debug", "Debug view"}, {"key_report", "Save debug report"},
     {"key_subtitle_browser", "Subtitle browser on/off"},
     -- subtitle browser
@@ -209,7 +209,7 @@ local setting_tree = {
         {title = "Translation keys", hint = "open websites, auto-translation, hover", items = {
             "@keys:browser", "key_auto", "key_hover", "key_detail"}},
         {title = "Other keys", hint = "copy, settings, subtitle browser", items = {
-            "key_copy", "key_settings", "key_subtitle_browser"}},
+            "key_copy", "key_copy_translation", "key_settings", "key_subtitle_browser"}},
         {title = "Mouse", hint = "click a word, word selection, listen, save", items = {
             "@keys:word_click", "@keys:word_select", "key_word_pronounce", "key_word_save"}},
         "any_keyboard_layout"}},
@@ -555,7 +555,8 @@ local mouse_button_names = {MBTN_LEFT = "Left click", MBTN_RIGHT = "Right click"
 local function key_short(key)
     local base, modifiers = key_base(key)
     if mouse_button_names[base] then return modifiers .. feature.tr(mouse_button_names[base]) end -- "Shift+Left click"
-    if key:match("^%u$") then return "Shift+" .. key:lower() end -- mpv names Shift+c "C"
+    local held, letter = key:match("^(.-)(%u)$") -- mpv names Shift+c "C", Ctrl+Shift+c "Ctrl+C"
+    if letter and (held == "" or held:sub(-1) == "+") then return held .. "Shift+" .. letter:lower() end
     -- Cyrillic letters look just like Latin ones (с and c): say which one it is
     if key:match("^[\208-\211][\128-\191]$") then return key .. feature.tr(" (Cyrillic)") end
     return key
@@ -654,7 +655,7 @@ runtime.show_settings = function(mode)
     -- Choosing "Custom" for a website, the debug folder or the pronunciation (or "JSON field" for the Custom API answer) opens
     -- a box for its link, path or field name. That value is a setting of its own: kept, saved and reset
     -- with its menu, but not listed as a row. `when` is the choice that asks, `label` names it in the row.
-    local hidden_static = {debug_custom_directory = true, custom_api_field = true, pronounce_custom_url = true,
+    local hidden_static = {favorite_languages = true, debug_custom_directory = true, custom_api_field = true, pronounce_custom_url = true,
         save_words_custom_directory = true, llm_url = true}
     local custom_static = {
         debug_directory = {option = "debug_custom_directory", folder = true, label = "Custom"},
@@ -1110,8 +1111,40 @@ runtime.show_settings = function(mode)
             end})
     end
 
+    -- The languages marked as favorite (one list for both languages): codes, as a set and in the order marked.
+    local function favorites()
+        local set, list = {}, {}
+        for code in options.favorite_languages:lower():gmatch("[^,%s]+") do
+            if not set[code] then set[code], list[#list + 1] = true, code end
+        end
+        return set, list
+    end
+    -- Marks or unmarks one, and saves that at once (it is not a change of how anything is translated).
+    local function toggle_favorite(code)
+        local set, list = favorites()
+        if set[code] then
+            for position = #list, 1, -1 do
+                if list[position] == code then table.remove(list, position) end
+            end
+        else
+            list[#list + 1] = code
+        end
+        options.favorite_languages = table.concat(list, ",")
+        settings_state.dirty.favorite_languages = options.favorite_languages ~= settings_state.saved.favorite_languages or nil
+        if not settings_state.dirty.favorite_languages then return end
+        local saved, err = save({"favorite_languages"})
+        if saved then
+            settings_state.saved.favorite_languages = options.favorite_languages
+            settings_state.dirty.favorite_languages = nil
+        else
+            notify(err, true)
+        end
+    end
+
     -- A fixed set of values: a list. A look setting is previewed on the subtitles as the highlight moves.
-    local function edit_choice(name, back)
+    -- The lists of the two languages stay open after a choice and have favorites; `keep`: how it was left.
+    local function edit_choice(name, back, keep)
+        local languages = name == "source_lang" or name == "target_lang"
         local choices = setting_choices[name]
         if type(choices) == "function" then choices = choices(name) end
         -- a value that is not on the list (set in the .conf file) is still shown, as the current one
@@ -1123,7 +1156,7 @@ runtime.show_settings = function(mode)
             choices = extended
         end
         -- Another menu language than English: the languages are sorted by their names in it (the automatic choice stays first)
-        if (name == "source_lang" or name == "target_lang") and not feature.menu_is_english() then
+        if languages and not feature.menu_is_english() then
             local sorted = {}
             for _, choice in ipairs(choices) do sorted[#sorted + 1] = choice end
             table.sort(sorted, function(a, b)
@@ -1136,7 +1169,24 @@ runtime.show_settings = function(mode)
         local session = preview_session(name)
         local function cancel() session.restore(); back() end
         local entries, current = {{id = "back", text = tr("‹ Back"), sticky = true, run = cancel}}, nil
+        local marked = languages and favorites() or {}
+        -- the favorites first, under a heading of their own; the whole list follows, with them in it too
+        local rows, top_rows = {}, {}
         for _, choice in ipairs(choices) do
+            if marked[choice[1]] then top_rows[#top_rows + 1] = {choice[1], choice[2], choice[3], raw = choice.raw, fav = true} end
+        end
+        if #top_rows > 0 then
+            if choices[1][1] == "auto" then rows[1] = choices[1] end
+            rows[#rows + 1] = {group = "Favorites", idle = true}
+            for _, choice in ipairs(top_rows) do rows[#rows + 1] = choice end
+            rows[#rows + 1] = {group = "All languages"}
+            for _, choice in ipairs(choices) do
+                if choice ~= rows[1] then rows[#rows + 1] = choice end
+            end
+        else
+            rows = choices
+        end
+        for _, choice in ipairs(rows) do
             if choice.group then
                 -- a heading (Translators, Dictionaries ...)
                 entries[#entries + 1] = {id = "heading:" .. #entries, text = tr(choice.group), header = true}
@@ -1144,31 +1194,50 @@ runtime.show_settings = function(mode)
                 local is_current = choice[1] == options[name]
                 local companion = custom_for(name)
                 local asks = companion and choice[1] == (companion.when or "custom")
-                local entry = {id = "choice:" .. #entries, value = choice[1],
+                local entry = {id = (choice.fav and "favorite:" or "choice:") .. choice[1], value = choice[1],
+                    idle = choice.fav, -- (a search shows each language once)
                     keywords = choice[2] .. " " .. choice[1],
                     text = ctext(choice, 2) .. (is_current and "  " .. tr("(current)") or ""),
-                    run = function()
+                    run = function(filter)
                         if asks then edit_custom(name, companion, back); return end
                         session.finish()
-                        local accepted, err = accept(name, choice[1], back)
+                        local after = back
+                        if languages and not settings_state.welcome then
+                            local view = ui.screen and ui.screen.view()
+                            after = function() edit_choice(name, back, {view = view, filter = filter}) end
+                        end
+                        local accepted, err = accept(name, choice[1], after)
                         if not accepted then
                             session.done = false
                             notify(err, true)
                             back()
                         end
                     end}
+                if languages and choice[1] ~= "auto" then
+                    entry.star = {on = marked[choice[1]] == true, toggle = function(filter)
+                        local view = ui.screen and ui.screen.view()
+                        toggle_favorite(choice[1])
+                        -- unmarked in the block of favorites: its row there is gone, so the view stays at the top
+                        if view and view.id == "favorite:" .. choice[1] then
+                            local _, rest = favorites()
+                            view = {id = rest[1] and "favorite:" .. rest[1] or "back", offset = #entries}
+                        end
+                        edit_choice(name, back, {view = view, filter = filter})
+                    end}
+                end
                 entries[#entries + 1] = entry
-                if is_current then current = entry.id end
+                if is_current and not current then current = entry.id end
             end
         end
         local gate = preview_gate[name]
         local note = session.kind and gate and options[gate]
             and trf("“%s” is on: the preview ignores it", label(gate)) or nil
         local message, bad = take_notice()
-        ui.list({title = label(name), entries = entries, focus = current, escape = cancel, preview = session.kind,
+        ui.list({title = label(name), entries = entries, escape = cancel, preview = session.kind,
+            focus = keep and keep.view and keep.view.id or current, view = keep and keep.view, filter = keep and keep.filter,
             steady = name == "menu_theme", -- (each theme previewed has rows of its own size: they must not move under the pointer)
             on_focus = function(entry) session.set(entry.value) end, on_leave = session.restore,
-            hint = note,
+            hint = note or (languages and tr("Type: search") .. "  ·  " .. tr("→ or ★: favorite")) or nil,
             notice = message, notice_bad = bad})
     end
 
@@ -1468,6 +1537,7 @@ runtime.show_settings = function(mode)
     local welcome_items = {"source_lang", "target_lang", "detail_mode", "menu_theme", "ui_language"}
     local keep_on_reset = {}
     for _, name in ipairs(welcome_items) do keep_on_reset[name] = true end
+    keep_on_reset.favorite_languages = true
     local function resettable_in(node)
         local list = {}
         for _, name in ipairs(names_in(node)) do
@@ -1702,6 +1772,7 @@ runtime.show_settings = function(mode)
     -- it, and the filter reaches into the groups below: their options are listed with their category.
     -- `ghost`: build the screen of the node without showing it (the faded menus of Sliding menus), and return it
     open_node = function(node, focus, filter, ghost)
+        settings_state.welcome = false
         local at_top = parent_of[node] == nil
         local function reopen(id, kept) open_node(node, id, kept) end
         local function up() open_node(parent_of[node], id_of[node]) end
@@ -1863,6 +1934,7 @@ runtime.show_settings = function(mode)
     end
     -- (the window is as wide as its hint: a short one, so that it fits and is not cut)
     local function open_hello(focus)
+        settings_state.welcome = true -- (there a chosen language leads back to the window)
         local function reopen(id) open_hello(id) end
         local ready = options.source_lang ~= "" and options.target_lang ~= ""
         local entries = {}
@@ -1902,6 +1974,7 @@ runtime.show_settings = function(mode)
     for _, name in ipairs(names_in(root)) do
         settings_state.dirty[name] = options[name] ~= settings_state.saved[name] or nil
     end
+    settings_state.welcome = false
     if mode == "hello" then open_hello() else open_node(root) end
 end
 

@@ -642,5 +642,11 @@
 	"Missing programs": "Ontbrekende programma’s",
 	"Install missing programs": "Ontbrekende programma’s installeren",
 	"opens a terminal window that asks for each one": "opent een terminalvenster dat het voor elk programma vraagt",
-	"No terminal window could be opened. Run the commands above yourself.": "Er kon geen terminalvenster worden geopend. Voer de opdrachten hierboven zelf uit."
+	"No terminal window could be opened. Run the commands above yourself.": "Er kon geen terminalvenster worden geopend. Voer de opdrachten hierboven zelf uit.",
+	"Favorites": "Favorieten",
+	"All languages": "Alle talen",
+	"→ or ★: favorite": "→ of ★: favoriet",
+	"Copy translation": "Vertaling kopiëren",
+	"Translation copied": "Vertaling gekopieerd",
+	"No translation to copy": "Geen vertaling om te kopiëren"
 }

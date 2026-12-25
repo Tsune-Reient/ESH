@@ -642,5 +642,11 @@
 	"Missing programs": "Жетіспейтін бағдарламалар",
 	"Install missing programs": "Жетіспейтін бағдарламаларды орнату",
 	"opens a terminal window that asks for each one": "әрқайсысы туралы сұрайтын терминал терезесін ашады",
-	"No terminal window could be opened. Run the commands above yourself.": "Терминал терезесін ашу мүмкін болмады. Жоғарыдағы пәрмендерді өзіңіз орындаңыз."
+	"No terminal window could be opened. Run the commands above yourself.": "Терминал терезесін ашу мүмкін болмады. Жоғарыдағы пәрмендерді өзіңіз орындаңыз.",
+	"Favorites": "Таңдаулылар",
+	"All languages": "Барлық тілдер",
+	"→ or ★: favorite": "→ немесе ★: таңдаулыға",
+	"Copy translation": "Аударманы көшіру",
+	"Translation copied": "Аударма көшірілді",
+	"No translation to copy": "Көшіретін аударма жоқ"
 }

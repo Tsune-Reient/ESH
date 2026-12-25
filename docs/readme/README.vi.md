@@ -111,6 +111,7 @@ Chi tiết cho từng hệ điều hành có tại [Installation](../Installatio
 | Menu cài đặt | `Alt+m` |
 | Trình duyệt phụ đề | `Alt+b` |
 | Sao chép phụ đề | `Ctrl+Alt+c` |
+| Sao chép bản dịch | `Ctrl+Shift+c` |
 | Mở một từ trên trang web | nhấp chuột trái vào từ |
 | Dịch và mở cụm từ | `Ctrl` + kéo qua các từ |
 | Lưu từ | nhấp chuột giữa vào từ |

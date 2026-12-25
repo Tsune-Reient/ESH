@@ -111,6 +111,7 @@ Rincian tiap sistem ada di [Installation](../Installation.md).
 | Menu pengaturan | `Alt+m` |
 | Penjelajah subtitel | `Alt+b` |
 | Salin subtitle | `Ctrl+Alt+c` |
+| Salin terjemahan | `Ctrl+Shift+c` |
 | Buka kata di situs web | klik kiri pada kata |
 | Terjemahkan dan buka frasa | `Ctrl` + seret melewati kata |
 | Simpan kata | klik tengah pada kata |

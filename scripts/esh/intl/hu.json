@@ -642,5 +642,11 @@
 	"Missing programs": "Hiányzó programok",
 	"Install missing programs": "Hiányzó programok telepítése",
 	"opens a terminal window that asks for each one": "terminálablakot nyit, amely mindegyikre rákérdez",
-	"No terminal window could be opened. Run the commands above yourself.": "Nem sikerült terminálablakot nyitni. Futtasd magad a fenti parancsokat."
+	"No terminal window could be opened. Run the commands above yourself.": "Nem sikerült terminálablakot nyitni. Futtasd magad a fenti parancsokat.",
+	"Favorites": "Kedvencek",
+	"All languages": "Minden nyelv",
+	"→ or ★: favorite": "→ vagy ★: kedvenc",
+	"Copy translation": "Fordítás másolása",
+	"Translation copied": "Fordítás másolva",
+	"No translation to copy": "Nincs másolható fordítás"
 }

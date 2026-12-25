@@ -5,6 +5,7 @@ local options = {
     -- menu. Every option is explained in docs/Settings-reference.md.
     source_lang = "", -- not set until the person chooses it (a welcome window asks for it)
     target_lang = "",
+    favorite_languages = "", -- codes marked in the language lists, e.g. ja,ru: shown first there
     menu_theme = "auto", -- auto: uosc when uosc is installed, mpv otherwise
     -- a color theme laid over the menu theme (Catppuccin, Nord ...); ui: the colors of the playback UI in use
     -- (ModernZ, ModernX, uosc ...: what it has set); empty: the theme's own colors
@@ -57,6 +58,7 @@ local options = {
     word_select_custom_url_1 = "",
     key_word_select_1 = "Ctrl+MBTN_LEFT",
     key_copy = "Ctrl+Alt+c",
+    key_copy_translation = "Ctrl+C", -- Ctrl+Shift+c: mpv names Shift+c "C"
     key_settings = "Alt+m",
     key_debug = "Ctrl+Alt+d",
     key_report = "Alt+r",
@@ -3116,6 +3118,8 @@ end
 -- The language is the source setting, the track's tag, or (for MyMemory, which cannot detect it) what the
 -- text itself says; or MyMemory has already refused this subtitle as being in one language (see below).
 function feature.already_target(service)
+    -- (a line translated ahead is not the one on screen, which the checks below look at)
+    if feature.preloading then return false end
     if feature.same_language_cue == runtime.active and feature.same_language_service == service then return true end
     local source, target, _, tag = languages()
     local language = base_language(source) ~= "auto" and source or tag
@@ -3906,6 +3910,7 @@ end
 -- The lines come from the subtitle track read whole (feature.preload_items); only a track that can be read
 -- (see load_cue_list) is preloaded, and only for the LLM service: the others have quotas or are quick.
 feature.preload_jobs = {}  -- cache key -> {waiters}: the translations being made ahead
+feature.preload_skipped = {} -- cache key -> true: asked, and there was nothing to translate
 feature.preload_failed = -30
 
 -- The cache key of a text translated ahead: no sentence context (it is the text of a cue that is not on screen).
@@ -3938,20 +3943,22 @@ function feature.preload_step()
     if mp.get_time() - feature.preload_failed < 30 then return end -- (a failure, quota or offline: wait a while)
     local service = service_for("auto")
     local _, _, foreign = languages()
-    if service ~= "LLM" or foreign or feature.languages_unset() then return end
+    if foreign or feature.languages_unset() then return end
+    -- The other services answer quickly and count characters: a few lines are enough, and a jump wastes less.
+    local ahead = service == "LLM" and options.auto_preload or math.min(3, options.auto_preload)
     local position = (mp.get_property_number("time-pos") or 0) - (mp.get_property_number("sub-delay") or 0)
     local first = #items + 1
     for i = 1, #items do
         if items[i].finish > position - 0.1 then first = i; break end
     end
     local styled = cue_list.items == nil
-    for index = first, math.min(#items, first + options.auto_preload - 1) do
+    for index = first, math.min(#items, first + ahead - 1) do
         local active = 0
         for _ in pairs(feature.preload_jobs) do active = active + 1 end
         if active >= math.max(1, math.floor(options.auto_preload_parallel)) then return end
         local query = feature.preload_query(items, index, styled)
         local key = feature.preload_key(service, query)
-        if not runtime.cache[key] and not feature.preload_jobs[key] then
+        if not runtime.cache[key] and not feature.preload_jobs[key] and not feature.preload_skipped[key] then
             local job = {waiters = {}}
             feature.preload_jobs[key] = job
             mp.msg.verbose("preload " .. index .. ": " .. query)
@@ -3965,6 +3972,8 @@ function feature.preload_step()
                 elseif error_message then
                     feature.preload_failed = mp.get_time()
                     mp.msg.verbose("preload failed: " .. error_message)
+                else -- (already in the target language: without this it would be asked again at once, forever)
+                    feature.preload_skipped[key] = true
                 end
                 for _, wait in ipairs(job.waiters) do wait(translation, error_message, source, target) end
                 feature.preload_step()
@@ -4738,12 +4747,10 @@ local function apply_settings()
     feature.slide_apply()
 end
 
-local function copy_subtitle()
-    local text = mp.get_property_bool("sub-visibility", true) and trim(mp.get_property("sub-text", "")) or ""
-    if text == "" then mp.osd_message(feature.tr("No subtitle text found")); return end
+local function copy_text(text, copied)
     -- mpv's own clipboard (Windows, macOS, Wayland, X11 from mpv 0.41); needs no extra program
     local function native()
-        if mp.set_property("clipboard/text", text) then mp.osd_message(feature.tr("Subtitle copied")); return true end
+        if mp.set_property("clipboard/text", text) then mp.osd_message(feature.tr(copied)); return true end
         return false
     end
     if sys.windows or sys.macos then
@@ -4760,11 +4767,32 @@ local function copy_subtitle()
         end
         mp.command_native_async({name = "subprocess", args = args, stdin_data = text, playback_only = false,
             capture_stdout = true, capture_stderr = true}, function(success, result)
-            if success and result and result.status == 0 then mp.osd_message(feature.tr("Subtitle copied"))
+            if success and result and result.status == 0 then mp.osd_message(feature.tr(copied))
             else attempt(index + 1) end
         end)
     end
     attempt(1)
+end
+
+local function copy_subtitle()
+    local text = mp.get_property_bool("sub-visibility", true) and trim(mp.get_property("sub-text", "")) or ""
+    if text == "" then mp.osd_message(feature.tr("No subtitle text found")); return end
+    copy_text(text, "Subtitle copied")
+end
+
+-- The translation shown beside the subtitle now (auto-translation, or the track chosen instead of it),
+-- without the original. A subtitle with several translated parts gives one line for each.
+function feature.copy_translation()
+    local parts, seen = {}, {}
+    local shown = runtime.active and current(runtime.active) and runtime.active.groups or {}
+    for _, group in ipairs(shown) do
+        local text = group.translation and trim(group.translation)
+        if text and text ~= "" and not seen[text] then
+            seen[text], parts[#parts + 1] = true, text
+        end
+    end
+    if #parts == 0 then mp.osd_message(feature.tr("No translation to copy")); return end
+    copy_text(table.concat(parts, "\n"), "Translation copied")
 end
 
 bind_keys = function()
@@ -4802,6 +4830,7 @@ bind_keys = function()
         mp.osd_message(feature.tr(options.detail_mode and "Detailed mode: on" or "Detailed mode: off"))
     end)
     bind("key_copy", "copy-subtitle", copy_subtitle)
+    bind("key_copy_translation", "copy-translation", feature.copy_translation)
     bind("key_settings", "settings", function() runtime.show_settings() end)
     bind("key_subtitle_browser", "subtitle-browser", function() feature.subtitle_browser("toggle") end)
     bind("key_debug", "geometry-debug", toggle_debug)

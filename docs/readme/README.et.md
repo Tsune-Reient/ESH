@@ -111,6 +111,7 @@ ESH kasutab tõlketeenusteni jõudmiseks `curl`-i (olemas Windows 10/11-s ja mac
 | Seadete menüü | `Alt+m` |
 | Subtiitrite brauser | `Alt+b` |
 | Kopeeri subtiiter | `Ctrl+Alt+c` |
+| Kopeeri tõlge | `Ctrl+Shift+c` |
 | Ava sõna veebilehel | vasakklõps sõnal |
 | Tõlgi ja ava fraas | `Ctrl` + lohista üle sõnade |
 | Salvesta sõna | keskklõps sõnal |

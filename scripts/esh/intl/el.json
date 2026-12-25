@@ -642,5 +642,11 @@
 	"Missing programs": "Προγράμματα που λείπουν",
 	"Install missing programs": "Εγκατάσταση προγραμμάτων που λείπουν",
 	"opens a terminal window that asks for each one": "ανοίγει παράθυρο τερματικού που ρωτά για το καθένα",
-	"No terminal window could be opened. Run the commands above yourself.": "Δεν ήταν δυνατό να ανοίξει παράθυρο τερματικού. Εκτελέστε μόνοι σας τις παραπάνω εντολές."
+	"No terminal window could be opened. Run the commands above yourself.": "Δεν ήταν δυνατό να ανοίξει παράθυρο τερματικού. Εκτελέστε μόνοι σας τις παραπάνω εντολές.",
+	"Favorites": "Αγαπημένες",
+	"All languages": "Όλες οι γλώσσες",
+	"→ or ★: favorite": "→ ή ★: αγαπημένη",
+	"Copy translation": "Αντιγραφή μετάφρασης",
+	"Translation copied": "Η μετάφραση αντιγράφηκε",
+	"No translation to copy": "Δεν υπάρχει μετάφραση για αντιγραφή"
 }

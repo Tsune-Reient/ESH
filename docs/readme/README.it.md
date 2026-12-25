@@ -111,6 +111,7 @@ Tutti i dettagli per ogni sistema sono in [Installation](../Installation.md).
 | Menu impostazioni | `Alt+m` |
 | Browser dei sottotitoli | `Alt+b` |
 | Copia il sottotitolo | `Ctrl+Alt+c` |
+| Copia traduzione | `Ctrl+Shift+c` |
 | Apri una parola in un sito | clic sinistro sulla parola |
 | Traduci e apri una frase | `Ctrl` + trascina sulle parole |
 | Salva la parola | clic centrale sulla parola |

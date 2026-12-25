@@ -642,5 +642,11 @@
 	"Missing programs": "Program som saknas",
 	"Install missing programs": "Installera program som saknas",
 	"opens a terminal window that asks for each one": "öppnar ett terminalfönster som frågar för varje program",
-	"No terminal window could be opened. Run the commands above yourself.": "Inget terminalfönster kunde öppnas. Kör kommandona ovan själv."
+	"No terminal window could be opened. Run the commands above yourself.": "Inget terminalfönster kunde öppnas. Kör kommandona ovan själv.",
+	"Favorites": "Favoriter",
+	"All languages": "Alla språk",
+	"→ or ★: favorite": "→ eller ★: favorit",
+	"Copy translation": "Kopiera översättningen",
+	"Translation copied": "Översättningen kopierad",
+	"No translation to copy": "Ingen översättning att kopiera"
 }

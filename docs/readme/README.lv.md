@@ -111,6 +111,7 @@ Sīkāk par katru sistēmu: [Installation](../Installation.md).
 | Iestatījumu izvēlne | `Alt+m` |
 | Subtitru pārlūks | `Alt+b` |
 | Kopēt subtitru | `Ctrl+Alt+c` |
+| Kopēt tulkojumu | `Ctrl+Shift+c` |
 | Atvērt vārdu vietnē | kreisais klikšķis uz vārda |
 | Tulkot un atvērt frāzi | `Ctrl` + vilkt pār vārdiem |
 | Saglabāt vārdu | vidējais klikšķis uz vārda |

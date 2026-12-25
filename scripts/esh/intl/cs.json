@@ -642,5 +642,11 @@
 	"Missing programs": "Chybějící programy",
 	"Install missing programs": "Nainstalovat chybějící programy",
 	"opens a terminal window that asks for each one": "otevře okno terminálu, které se zeptá na každý",
-	"No terminal window could be opened. Run the commands above yourself.": "Okno terminálu se nepodařilo otevřít. Spusťte příkazy výše sami."
+	"No terminal window could be opened. Run the commands above yourself.": "Okno terminálu se nepodařilo otevřít. Spusťte příkazy výše sami.",
+	"Favorites": "Oblíbené",
+	"All languages": "Všechny jazyky",
+	"→ or ★: favorite": "→ nebo ★: oblíbený",
+	"Copy translation": "Kopírovat překlad",
+	"Translation copied": "Překlad zkopírován",
+	"No translation to copy": "Není žádný překlad ke zkopírování"
 }

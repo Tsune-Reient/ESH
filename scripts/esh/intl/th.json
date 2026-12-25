@@ -642,5 +642,11 @@
 	"Missing programs": "โปรแกรมที่ขาดอยู่",
 	"Install missing programs": "ติดตั้งโปรแกรมที่ขาดอยู่",
 	"opens a terminal window that asks for each one": "เปิดหน้าต่างเทอร์มินัลที่จะถามทีละโปรแกรม",
-	"No terminal window could be opened. Run the commands above yourself.": "เปิดหน้าต่างเทอร์มินัลไม่ได้ โปรดเรียกใช้คำสั่งด้านบนด้วยตนเอง"
+	"No terminal window could be opened. Run the commands above yourself.": "เปิดหน้าต่างเทอร์มินัลไม่ได้ โปรดเรียกใช้คำสั่งด้านบนด้วยตนเอง",
+	"Favorites": "รายการโปรด",
+	"All languages": "ทุกภาษา",
+	"→ or ★: favorite": "→ หรือ ★: รายการโปรด",
+	"Copy translation": "คัดลอกคำแปล",
+	"Translation copied": "คัดลอกคำแปลแล้ว",
+	"No translation to copy": "ไม่มีคำแปลให้คัดลอก"
 }

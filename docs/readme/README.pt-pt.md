@@ -111,6 +111,7 @@ Todos os detalhes por sistema estão em [Installation](../Installation.md).
 | Menu de definições | `Alt+m` |
 | Navegador de legendas | `Alt+b` |
 | Copiar a legenda | `Ctrl+Alt+c` |
+| Copiar tradução | `Ctrl+Shift+c` |
 | Abrir uma palavra num site | clique esquerdo na palavra |
 | Traduzir e abrir uma expressão | `Ctrl` + arrastar sobre as palavras |
 | Guardar a palavra | clique do meio na palavra |

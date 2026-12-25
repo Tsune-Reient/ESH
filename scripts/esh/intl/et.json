@@ -642,5 +642,11 @@
 	"Missing programs": "Puuduvad programmid",
 	"Install missing programs": "Paigalda puuduvad programmid",
 	"opens a terminal window that asks for each one": "avab terminaliakna, mis küsib iga programmi kohta",
-	"No terminal window could be opened. Run the commands above yourself.": "Terminaliakent ei saanud avada. Käivita ülaltoodud käsud ise."
+	"No terminal window could be opened. Run the commands above yourself.": "Terminaliakent ei saanud avada. Käivita ülaltoodud käsud ise.",
+	"Favorites": "Lemmikud",
+	"All languages": "Kõik keeled",
+	"→ or ★: favorite": "→ või ★: lemmik",
+	"Copy translation": "Kopeeri tõlge",
+	"Translation copied": "Tõlge kopeeritud",
+	"No translation to copy": "Pole tõlget, mida kopeerida"
 }

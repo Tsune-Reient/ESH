@@ -111,6 +111,7 @@ Alla detaljer för varje system finns i [Installation](../Installation.md).
 | Inställningsmeny | `Alt+m` |
 | Undertextsbläddrare | `Alt+b` |
 | Kopiera undertexten | `Ctrl+Alt+c` |
+| Kopiera översättningen | `Ctrl+Shift+c` |
 | Öppna ett ord på en webbplats | vänsterklick på ordet |
 | Översätt och öppna en fras | `Ctrl` + dra över orden |
 | Spara ordet | mittenklick på ordet |

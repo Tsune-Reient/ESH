@@ -111,6 +111,7 @@ Todos los detalles de cada sistema están en [Installation](../Installation.md).
 | Menú de ajustes | `Alt+m` |
 | Explorador de subtítulos | `Alt+b` |
 | Copiar el subtítulo | `Ctrl+Alt+c` |
+| Copiar traducción | `Ctrl+Shift+c` |
 | Abrir una palabra en una web | clic izquierdo en la palabra |
 | Traducir y abrir una frase | `Ctrl` + arrastrar sobre las palabras |
 | Guardar la palabra | clic central en la palabra |

@@ -111,6 +111,7 @@ Išsami informacija apie kiekvieną sistemą: [Installation](../Installation.md)
 | Nustatymų meniu | `Alt+m` |
 | Subtitrų naršyklė | `Alt+b` |
 | Kopijuoti subtitrą | `Ctrl+Alt+c` |
+| Kopijuoti vertimą | `Ctrl+Shift+c` |
 | Atverti žodį svetainėje | kairysis spustelėjimas ant žodžio |
 | Išversti ir atverti frazę | `Ctrl` + vilkti per žodžius |
 | Išsaugoti žodį | vidurinis spustelėjimas ant žodžio |

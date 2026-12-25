@@ -111,6 +111,7 @@ Podrobnosti pro každý systém najdete v [Installation](../Installation.md).
 | Nabídka nastavení | `Alt+m` |
 | Prohlížeč titulků | `Alt+b` |
 | Kopírovat titulek | `Ctrl+Alt+c` |
+| Kopírovat překlad | `Ctrl+Shift+c` |
 | Otevřít slovo na webu | kliknutí levým tlačítkem na slovo |
 | Přeložit a otevřít frázi | `Ctrl` + tažení přes slova |
 | Uložit slovo | kliknutí prostředním tlačítkem na slovo |

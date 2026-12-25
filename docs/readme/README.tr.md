@@ -111,6 +111,7 @@ Her sistemin ayrıntıları [Installation](../Installation.md) sayfasındadır.
 | Ayarlar menüsü | `Alt+m` |
 | Altyazı tarayıcısı | `Alt+b` |
 | Altyazıyı kopyala | `Ctrl+Alt+c` |
+| Çeviriyi kopyala | `Ctrl+Shift+c` |
 | Sözcüğü bir sitede aç | sözcüğe sol tıklama |
 | İfadeyi çevir ve aç | `Ctrl` + sözcüklerin üzerinden sürükleme |
 | Sözcüğü kaydet | sözcüğe orta tıklama |

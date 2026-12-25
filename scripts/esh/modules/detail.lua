@@ -784,7 +784,11 @@ local function detail_build(state, width, height)
     add(header, feature.para(title))
     if state.main then
         local runs = {{t = state.main, s = "trans"}}
-        local translit = meta.translit and meta.translit:lower() ~= state.main:lower() and meta.translit
+        -- the reading of the translation that is shown: Google's answer about the word has one only for Google's own
+        -- translation, which is often another word than the one the chosen service gave
+        local translit = meta.translation == state.main and meta.translit
+            or (meta.romanized and meta.romanized.of == state.main and meta.romanized.text)
+        translit = translit and translit:lower() ~= state.main:lower() and translit
         if translit then runs[2] = {t = "   " .. translit, s = "dim"} end
         add(header, feature.para(runs))
     elseif state.main_error then
@@ -1016,7 +1020,10 @@ end
 
 function feature.detail_render(state)
     if feature.detail ~= state or runtime.hovered ~= state.request then return end
-    local ok, err = pcall(feature.detail_draw, state)
+    local ok, err = pcall(function()
+        feature.detail_romanize(state)
+        feature.detail_draw(state)
+    end)
     if not ok then
         -- never leave the word without any answer: fall back to the one-line popup
         mp.msg.error("Detailed mode: " .. tostring(err))
@@ -1040,9 +1047,15 @@ end
 -- A source answered (`result`) or failed (`problem`).
 function feature.detail_apply(state, source, result, problem)
     local entry = state.entry
+    if source.apply then -- (not a dictionary with a block of its own in the panel)
+        source.apply(result)
+        state.dirty = true
+        feature.detail_render(state)
+        return
+    end
     if result then
         entry.sections[source.id] = {title = source.title, paras = result.paras or {}}
-        for _, name in ipairs({"ipa", "audio", "translit", "source_translit", "base", "lang"}) do
+        for _, name in ipairs({"ipa", "audio", "translation", "translit", "source_translit", "base", "lang"}) do
             local value = result.meta and result.meta[name]
             if value and not entry.meta[name] then entry.meta[name] = value end
         end
@@ -1122,7 +1135,7 @@ end
 
 -- Asks one source about the word (or takes the answer from the cache).
 function feature.detail_fetch(state, source)
-    local ctx = state.ctx
+    local ctx = source.ctx or state.ctx
     local text = ctx.text
     local key = table.concat({source.id, ctx.from or "?", ctx.to, source.retry_lower and text or text:lower()}, "\1")
     local hit = feature.cache_get(key)
@@ -1207,6 +1220,37 @@ function feature.detail_fetch(state, source)
         if wait > 0.01 then state.timers[#state.timers + 1] = mp.add_timeout(wait, send) else send() end
     end
     attempt(1)
+end
+
+-- Whether a text has letters that are not Latin ones (so that a reading in Latin letters helps).
+function feature.needs_reading(text)
+    for char in text:gmatch("[\194-\244][\128-\191]*") do
+        local code = char:byte(1) % (#char == 2 and 32 or #char == 3 and 16 or 8)
+        for index = 2, #char do code = code * 64 + char:byte(index) % 64 end
+        -- (not the accented letters of Latin, nor punctuation and symbols)
+        if code >= 0x370 and not (code >= 0x1E00 and code < 0x1F00) and not (code >= 0x2000 and code < 0x2C00) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Asks Google how the shown translation is read, when its answer about the word was about another translation.
+-- Once per panel and translation; only while the Google dictionary is on.
+function feature.detail_romanize(state)
+    local main, entry = state.main, state.entry
+    if not main or state.romanize_asked == main or not options.detail_google or not entry.sections.google then return end
+    if entry.meta.translation == main and entry.meta.translit then return end
+    if entry.meta.romanized and entry.meta.romanized.of == main then return end
+    if not feature.needs_reading(main) then return end
+    state.romanize_asked = main
+    feature.detail_fetch(state, {id = "romanize", title = "Google", interval = 0.5,
+        endpoints = feature.sources[1].endpoints,
+        ctx = {text = main, from = state.ctx.to, to = "en"},
+        apply = function(result)
+            local reading = result and result.meta.source_translit
+            if reading then entry.meta.romanized = {of = main, text = reading} end
+        end})
 end
 
 -- Other translations of a word that MyMemory sent along with the one it was asked for (no extra request).

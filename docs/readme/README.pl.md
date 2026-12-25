@@ -111,6 +111,7 @@ Szczegóły dla każdego systemu są w [Installation](../Installation.md).
 | Menu ustawień | `Alt+m` |
 | Przeglądarka napisów | `Alt+b` |
 | Kopiuj napis | `Ctrl+Alt+c` |
+| Kopiuj tłumaczenie | `Ctrl+Shift+c` |
 | Otwórz słowo w serwisie | lewy klik na słowie |
 | Przetłumacz i otwórz frazę | `Ctrl` + przeciągnięcie po słowach |
 | Zapisz słowo | środkowy klik na słowie |

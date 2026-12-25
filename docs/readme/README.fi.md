@@ -111,6 +111,7 @@ Kaikkien järjestelmien tiedot: [Installation](../Installation.md).
 | Asetusvalikko | `Alt+m` |
 | Tekstitysselain | `Alt+b` |
 | Kopioi tekstitys | `Ctrl+Alt+c` |
+| Kopioi käännös | `Ctrl+Shift+c` |
 | Avaa sana sivustolla | vasen napsautus sanaan |
 | Käännä ja avaa ilmaus | `Ctrl` + vedä sanojen yli |
 | Tallenna sana | keskinapsautus sanaan |

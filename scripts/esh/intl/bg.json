@@ -642,5 +642,11 @@
 	"Missing programs": "Липсващи програми",
 	"Install missing programs": "Инсталиране на липсващите програми",
 	"opens a terminal window that asks for each one": "отваря терминален прозорец, който пита за всяка",
-	"No terminal window could be opened. Run the commands above yourself.": "Не можа да се отвори терминален прозорец. Изпълнете сами командите по-горе."
+	"No terminal window could be opened. Run the commands above yourself.": "Не можа да се отвори терминален прозорец. Изпълнете сами командите по-горе.",
+	"Favorites": "Любими",
+	"All languages": "Всички езици",
+	"→ or ★: favorite": "→ или ★: в любими",
+	"Copy translation": "Копиране на превода",
+	"Translation copied": "Преводът е копиран",
+	"No translation to copy": "Няма превод за копиране"
 }

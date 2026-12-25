@@ -642,5 +642,11 @@
 	"Missing programs": "Eksik programlar",
 	"Install missing programs": "Eksik programları kur",
 	"opens a terminal window that asks for each one": "her biri için soran bir terminal penceresi açar",
-	"No terminal window could be opened. Run the commands above yourself.": "Terminal penceresi açılamadı. Yukarıdaki komutları kendiniz çalıştırın."
+	"No terminal window could be opened. Run the commands above yourself.": "Terminal penceresi açılamadı. Yukarıdaki komutları kendiniz çalıştırın.",
+	"Favorites": "Favoriler",
+	"All languages": "Tüm diller",
+	"→ or ★: favorite": "→ veya ★: favori",
+	"Copy translation": "Çeviriyi kopyala",
+	"Translation copied": "Çeviri kopyalandı",
+	"No translation to copy": "Kopyalanacak çeviri yok"
 }
